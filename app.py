@@ -26,28 +26,19 @@ if st.button("Get Video Transcript"):
 
     if not video_id:
         st.error("Please enter a valid YouTube link.")
-
     else:
         try:
-            with st.spinner("Video ki transcript mil rahi hai..."):
+            with st.spinner("Transcript mil rahi hai..."):
                 transcript = YouTubeTranscriptApi().fetch(
                     video_id,
                     languages=["hi", "en"]
                 )
-
                 text = " ".join(
                     snippet.text for snippet in transcript
                 )
 
             st.success("Transcript successfully mil gayi!")
-            st.text_area(
-                "Video Transcript",
-                text,
-                height=300
-            )
+            st.text_area("Video Transcript", text, height=300)
 
         except Exception:
-            st.error(
-                "Transcript nahi mili. Is video mein captions "
-                "available nahi ho sakte."
-            )
+            st.error("Is video ka transcript available nahi hai.")
