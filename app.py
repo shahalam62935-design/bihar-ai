@@ -72,16 +72,15 @@ if "notes" in st.session_state:
 
         pdf.set_font("Hindi", size=18)
 
-        with pdf.text_shaping():
-            pdf.multi_cell(0, 12, "BIHAR AI - हिंदी नोट्स")
+        pdf.set_text_shaping(use_shaping_engine=True)
 
-            pdf.ln(5)
+pdf.set_font("Hindi", size=18)
+pdf.multi_cell(0, 12, "BIHAR AI - हिंदी नोट्स")
 
-            pdf.set_font("Hindi", size=12)
+pdf.ln(5)
 
-            pdf.multi_cell(0, 9, notes)
-
-        pdf_data = bytes(pdf.output())
+pdf.set_font("Hindi", size=12)
+pdf.multi_cell(0, 9, notes)
 
         st.download_button(
             label="📥 Download Hindi PDF",
