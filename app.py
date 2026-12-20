@@ -655,3 +655,49 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
+# ==================================
+# BIHAR AI - AI CHATBOT
+# ==================================
+
+st.divider()
+
+st.header("🤖 BIHAR AI Chatbot")
+st.write("Apna sawal poochhiye aur AI se jawab paiye.")
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+for chat in st.session_state.chat_history:
+    with st.chat_message(chat["role"]):
+        st.markdown(chat["content"])
+
+user_question = st.chat_input("Yahan apna sawal likhein...")
+
+if user_question:
+    st.session_state.chat_history.append({
+        "role": "user",
+        "content": user_question
+    })
+
+    with st.chat_message("user"):
+        st.markdown(user_question)
+
+    with st.chat_message("assistant"):
+        with st.spinner("BIHAR AI jawab taiyar kar raha hai..."):
+            try:
+                response = client.models.generate_content(
+                    model=MODEL_NAME,
+                    contents=user_question
+                )
+
+                answer = response.text
+                st.markdown(answer)
+
+                st.session_state.chat_history.append({
+                    "role": "assistant",
+                    "content": answer
+                })
+
+            except Exception as e:
+                st.error(f"Error: {e}")
