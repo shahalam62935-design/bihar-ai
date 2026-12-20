@@ -1,5 +1,7 @@
 import streamlit as st
 from google import genai
+from fpdf import FPDF
+from io import BytesIO
 
 st.set_page_config(
     page_title="BIHAR AI",
@@ -37,17 +39,56 @@ if st.button("Generate Hindi Notes"):
                 response = client.models.generate_content(
                     model="gemini-3.5-flash-lite",
                     contents=(
-                        "Is transcript ko simple Hindi mein "
-                        "detailed study notes mein badlo. "
-                        "Headings, important points aur summary do.\n\n"
+                        "Create detailed study notes in simple Hindi. "
+                        "Use headings, important points and summary.\n\n"
                         + transcript[:30000]
                     )
                 )
 
-            st.success("Notes Successfully Created!")
+                notes = response.text
 
-            st.markdown("## 📝 आपके हिंदी नोट्स")
-            st.markdown(response.text)
+                st.session_state["notes"] = notes
+
+            st.success("Notes Successfully Created!")
 
         except Exception as e:
             st.error(f"Error: {e}")
+
+if "notes" in st.session_state:
+
+    notes = st.session_state["notes"]
+
+    st.write("## 📝 आपके हिंदी नोट्स")
+    st.markdown(notes)
+
+    try:
+        pdf = FPDF()
+        pdf.add_page()
+
+        pdf.add_font(
+            "Hindi",
+            fname="NotoSansDevanagari-Regular.ttf"
+        )
+
+        pdf.set_font("Hindi", size=18)
+
+        with pdf.text_shaping():
+            pdf.multi_cell(0, 12, "BIHAR AI - हिंदी नोट्स")
+
+            pdf.ln(5)
+
+            pdf.set_font("Hindi", size=12)
+
+            pdf.multi_cell(0, 9, notes)
+
+        pdf_data = bytes(pdf.output())
+
+        st.download_button(
+            label="📥 Download Hindi PDF",
+            data=pdf_data,
+            file_name="BIHAR_AI_Notes.pdf",
+            mime="application/pdf"
+        )
+
+    except Exception as e:
+        st.error(f"PDF Error: {e}")
