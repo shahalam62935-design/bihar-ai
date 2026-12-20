@@ -656,42 +656,103 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# ==================================
-# BIHAR AI - AI CHATBOT
-# ==================================
+# ==========================================
+# BIHAR AI - FIXED AI CHATBOT
+# ==========================================
 
 st.divider()
 
 st.header("🤖 BIHAR AI Chatbot")
+
 st.write("Apna sawal poochhiye aur AI se jawab paiye.")
 
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 
+# Previous chat display
 for chat in st.session_state.chat_history:
+
     with st.chat_message(chat["role"]):
         st.markdown(chat["content"])
 
-user_question = st.chat_input("Yahan apna sawal likhein...")
+# User question
+user_question = st.chat_input(
+    "Yahan apna sawal likhein..."
+)
 
 if user_question:
+
+    with st.chat_message("user"):
+        st.markdown(user_question)
+
     st.session_state.chat_history.append({
         "role": "user",
         "content": user_question
     })
 
-    with st.chat_message("user"):
-        st.markdown(user_question)
-
     with st.chat_message("assistant"):
-        with st.spinner("BIHAR AI jawab taiyar kar raha hai..."):
+
+        with st.spinner("BIHAR AI soch raha hai..."):
+
             try:
+
+                # Gemini Client
+                client = get_client()
+
+                # Available model
+                models = get_available_models()
+
+                if not models:
+                    raise RuntimeError(
+                        "Koi Gemini model available nahi hai."
+                    )
+
+                model = models[0]
+
+                # Previous conversation context
+                history_text = ""
+
+                for chat in st.session_state.chat_history:
+                    role = (
+                        "User"
+                        if chat["role"] == "user"
+                        else "BIHAR AI"
+                    )
+
+                    history_text += (
+                        f"\n{role}: {chat['content']}\n"
+                    )
+
+                prompt = f"""
+You are BIHAR AI, a helpful educational assistant.
+
+Answer in simple Hindi or the language
+used by the student.
+
+Explain difficult topics with examples.
+
+Conversation:
+{history_text}
+
+Give a helpful answer to the latest question.
+"""
+
                 response = client.models.generate_content(
-                    model=MODEL_NAME,
-                    contents=user_question
+                    model=model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0.5,
+                        max_output_tokens=3000
+                    )
                 )
 
                 answer = response.text
+
+                if not answer:
+                    raise ValueError(
+                        "AI ka jawab khali hai."
+                    )
+
                 st.markdown(answer)
 
                 st.session_state.chat_history.append({
@@ -699,5 +760,16 @@ if user_question:
                     "content": answer
                 })
 
-            except Exception as e:
-                st.error(f"Error: {e}")
+            except Exception as error:
+
+                st.error(
+                    f"Chatbot Error: {error}"
+                )
+
+st.divider()
+
+if st.button("🗑️ Clear Chat"):
+
+    st.session_state.chat_history = []
+
+    st.rerun()
