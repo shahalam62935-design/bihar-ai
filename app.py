@@ -97,8 +97,48 @@ def get_api_key():
 # 5. GEMINI CLIENT
 # =====================================================
 
-@st.cache_resource
-def get_client():
+@st.cache_data(ttl=3600)
+def get_available_models():
+
+    client = get_client()
+
+    available = []
+
+    for model in client.models.list():
+
+        name = getattr(model, "name", None)
+
+        if not name:
+            continue
+
+        supported = getattr(
+            model,
+            "supported_actions",
+            None
+        )
+
+        if supported and "generateContent" not in supported:
+            continue
+
+        name = name.replace("models/", "")
+
+        if "gemini" in name.lower():
+            available.append(name)
+
+    # Recommended model ko sabse pehle rakho
+    preferred = "gemini-3.5-flash-lite"
+
+    available.sort(
+        key=lambda name: (
+            name != preferred,
+            "flash" not in name.lower()
+        )
+    )
+
+    if not available:
+        raise RuntimeError("Koi Gemini model nahi mila.")
+
+    return available
 
     return genai.Client(
         api_key=get_api_key()
@@ -228,13 +268,11 @@ def generate_ai_response(
 
             errors.append(str(error))
 
-            if is_temporary_error(error):
+          if is_temporary_error(error) or "404" in str(error):
 
-                time.sleep(2)
+    continue
 
-                continue
-
-            raise
+raise  
 
     raise RuntimeError(
         "Gemini abhi busy hai. "
