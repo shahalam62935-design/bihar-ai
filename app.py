@@ -1,6 +1,6 @@
 # =====================================================
 #                 BIHAR AI
-#             COMPLETE AI NOTES APP
+#             COMPLETE AI PLATFORM
 # =====================================================
 
 import os
@@ -15,7 +15,7 @@ from fpdf import FPDF
 
 
 # =====================================================
-# 1. STREAMLIT CONFIGURATION
+# 1. PAGE CONFIGURATION
 # =====================================================
 
 st.set_page_config(
@@ -26,15 +26,11 @@ st.set_page_config(
 
 
 # =====================================================
-# 2. CUSTOM DESIGN
+# 2. DESIGN
 # =====================================================
 
 st.markdown("""
 <style>
-
-.main {
-    background-color: #f7f9fc;
-}
 
 h1 {
     color: #1565c0;
@@ -72,7 +68,7 @@ st.divider()
 
 
 # =====================================================
-# 4. API KEY MANAGEMENT
+# 4. API KEY
 # =====================================================
 
 def get_api_key():
@@ -88,9 +84,10 @@ def get_api_key():
             api_key = None
 
     if not api_key:
+
         raise RuntimeError(
             "GEMINI_API_KEY nahi mili. "
-            "Streamlit Secrets mein API key set karein."
+            "Streamlit Secrets check karein."
         )
 
     return api_key
@@ -109,7 +106,7 @@ def get_client():
 
 
 # =====================================================
-# 6. AVAILABLE MODEL DETECTION
+# 6. AVAILABLE MODELS
 # =====================================================
 
 @st.cache_data(ttl=3600)
@@ -140,7 +137,6 @@ def get_available_models():
         if "gemini" in name.lower():
             available.append(name)
 
-    # Flash models ko pehle rakho
     available.sort(
         key=lambda name: (
             "flash" not in name.lower(),
@@ -149,6 +145,7 @@ def get_available_models():
     )
 
     if not available:
+
         raise RuntimeError(
             "Koi supported Gemini model nahi mila."
         )
@@ -157,7 +154,7 @@ def get_available_models():
 
 
 # =====================================================
-# 7. ERROR CHECK
+# 7. ERROR HANDLING
 # =====================================================
 
 def is_temporary_error(error):
@@ -186,7 +183,10 @@ def is_temporary_error(error):
 # 8. AI RESPONSE ENGINE
 # =====================================================
 
-def generate_ai_response(prompt, max_tokens=5000):
+def generate_ai_response(
+    prompt,
+    max_tokens=5000
+):
 
     client = get_client()
 
@@ -217,6 +217,7 @@ def generate_ai_response(prompt, max_tokens=5000):
             answer = response.text
 
             if answer and answer.strip():
+
                 return answer.strip()
 
             errors.append(
@@ -228,13 +229,15 @@ def generate_ai_response(prompt, max_tokens=5000):
             errors.append(str(error))
 
             if is_temporary_error(error):
+
                 time.sleep(2)
+
                 continue
 
             raise
 
     raise RuntimeError(
-        "AI abhi response nahi de pa raha. "
+        "Gemini abhi busy hai. "
         "Thodi der baad dobara try karein."
     )
 
@@ -252,7 +255,7 @@ def generate_notes(
     prompt = f"""
 You are BIHAR AI, an expert educational teacher.
 
-Create detailed and useful study notes.
+Create detailed study notes.
 
 LANGUAGE:
 {language}
@@ -280,16 +283,15 @@ FOLLOW THIS STRUCTURE:
 
 RULES:
 
-- Explain everything clearly.
-- Use simple Hindi.
+- Explain in simple language.
 - Use headings and subheadings.
-- Give examples wherever useful.
+- Give examples.
+- Explain difficult English words in Hindi.
 - Do not invent facts.
 - Make notes useful for students.
-- Keep the explanation organized.
-- Explain difficult English words in Hindi.
+- Keep everything organized.
 
-Now prepare the complete notes.
+Prepare complete study notes.
 """
 
     return generate_ai_response(
@@ -305,10 +307,15 @@ Now prepare the complete notes.
 def get_video_id(url):
 
     patterns = [
+
         r"(?:youtube\.com/watch\?v=)([a-zA-Z0-9_-]{11})",
+
         r"(?:youtu\.be/)([a-zA-Z0-9_-]{11})",
+
         r"(?:youtube\.com/embed/)([a-zA-Z0-9_-]{11})",
+
         r"(?:youtube\.com/shorts/)([a-zA-Z0-9_-]{11})"
+
     ]
 
     for pattern in patterns:
@@ -316,6 +323,7 @@ def get_video_id(url):
         match = re.search(pattern, url)
 
         if match:
+
             return match.group(1)
 
     raise ValueError(
@@ -362,15 +370,15 @@ def fetch_youtube_transcript(url):
 
 def create_pdf(content):
 
-    font_path = Path(__file__).parent / (
-        "NotoSansDevanagari-Regular.ttf"
+    font_path = (
+        Path(__file__).parent
+        / "NotoSansDevanagari-Regular.ttf"
     )
 
     if not font_path.exists():
 
         raise FileNotFoundError(
-            "NotoSansDevanagari-Regular.ttf "
-            "file repository mein nahi mili."
+            "Hindi font file nahi mili."
         )
 
     pdf = FPDF()
@@ -387,12 +395,6 @@ def create_pdf(content):
         fname=str(font_path)
     )
 
-    pdf.set_font(
-        "Hindi",
-        size=16
-    )
-
-    # Hindi text shaping
     pdf.set_text_shaping(True)
 
     pdf.set_font(
@@ -424,18 +426,69 @@ def create_pdf(content):
 
 
 # =====================================================
-# 13. SESSION STATE
+# 13. CHATBOT ENGINE
+# =====================================================
+
+def smart_chatbot_reply(question, history):
+
+    conversation = ""
+
+    for chat in history[-6:]:
+
+        role = (
+            "Student"
+            if chat["role"] == "user"
+            else "BIHAR AI"
+        )
+
+        conversation += (
+            f"\n{role}: {chat['content']}\n"
+        )
+
+    prompt = f"""
+You are BIHAR AI, a helpful educational teacher.
+
+RULES:
+
+- Answer in simple Hindi.
+- Explain difficult topics with examples.
+- Give clear and correct answers.
+- Keep answers organized.
+- Avoid unnecessary long explanations.
+- Teach students step by step.
+
+PREVIOUS CONVERSATION:
+
+{conversation}
+
+LATEST QUESTION:
+
+{question}
+
+Answer the latest question.
+"""
+
+    return generate_ai_response(
+        prompt,
+        max_tokens=1500
+    )
+
+
+# =====================================================
+# 14. SESSION STATE
 # =====================================================
 
 if "generated_notes" not in st.session_state:
+
     st.session_state.generated_notes = ""
 
 if "chat_history" not in st.session_state:
+
     st.session_state.chat_history = []
 
 
 # =====================================================
-# 14. SIDEBAR
+# 15. SIDEBAR
 # =====================================================
 
 st.sidebar.title("📚 BIHAR AI")
@@ -454,7 +507,7 @@ page = st.sidebar.radio(
 
 
 # =====================================================
-# 15. AI NOTES GENERATOR PAGE
+# 16. AI NOTES PAGE
 # =====================================================
 
 if page == "AI Notes Generator":
@@ -463,12 +516,11 @@ if page == "AI Notes Generator":
 
     topic = st.text_area(
         "Apna topic ya study material likhein",
-        height=220,
-        placeholder="Yahan apna topic ya text likhein..."
+        height=220
     )
 
     language = st.selectbox(
-        "Notes ki language",
+        "Notes Language",
         [
             "Hindi",
             "English",
@@ -491,7 +543,7 @@ if page == "AI Notes Generator":
         if not topic.strip():
 
             st.warning(
-                "Pehle topic ya study material likhein."
+                "Pehle topic likhein."
             )
 
         else:
@@ -531,15 +583,10 @@ if page == "AI Notes Generator":
         )
 
         st.download_button(
-
-            label="📄 Download TXT",
-
+            "📄 Download TXT",
             data=st.session_state.generated_notes,
-
             file_name="BIHAR_AI_Notes.txt",
-
             mime="text/plain"
-
         )
 
         try:
@@ -549,15 +596,10 @@ if page == "AI Notes Generator":
             )
 
             st.download_button(
-
-                label="📕 Download Hindi PDF",
-
+                "📕 Download Hindi PDF",
                 data=pdf_data,
-
                 file_name="BIHAR_AI_Notes.pdf",
-
                 mime="application/pdf"
-
             )
 
         except Exception as error:
@@ -568,16 +610,15 @@ if page == "AI Notes Generator":
 
 
 # =====================================================
-# 16. YOUTUBE NOTES PAGE
+# 17. YOUTUBE NOTES PAGE
 # =====================================================
 
-elif page == "YouTube Notes":
+if page == "YouTube Notes":
 
     st.header("🎥 YouTube Video Notes")
 
     youtube_url = st.text_input(
-        "YouTube Video Link",
-        placeholder="https://www.youtube.com/watch?v=..."
+        "YouTube Video Link"
     )
 
     if st.button("Generate YouTube Notes"):
@@ -593,7 +634,7 @@ elif page == "YouTube Notes":
             try:
 
                 with st.spinner(
-                    "Video transcript nikala ja raha hai..."
+                    "Transcript nikala ja raha hai..."
                 ):
 
                     transcript = fetch_youtube_transcript(
@@ -633,15 +674,10 @@ elif page == "YouTube Notes":
         )
 
         st.download_button(
-
             "📄 Download TXT",
-
             data=st.session_state.generated_notes,
-
             file_name="YouTube_Notes.txt",
-
             mime="text/plain"
-
         )
 
         try:
@@ -651,15 +687,10 @@ elif page == "YouTube Notes":
             )
 
             st.download_button(
-
                 "📕 Download PDF",
-
                 data=pdf_data,
-
                 file_name="YouTube_Notes.pdf",
-
                 mime="application/pdf"
-
             )
 
         except Exception as error:
@@ -670,61 +701,10 @@ elif page == "YouTube Notes":
 
 
 # =====================================================
-# 17. FAST AI CHATBOT
+# 18. AI CHATBOT PAGE
 # =====================================================
 
-def smart_chatbot_reply(question, history):
-
-    conversation = ""
-
-    for chat in history[-6:]:
-
-        role = (
-            "Student"
-            if chat["role"] == "user"
-            else "BIHAR AI"
-        )
-
-        conversation += (
-            f"\n{role}: {chat['content']}\n"
-        )
-
-    prompt = f"""
-You are BIHAR AI, a helpful educational teacher.
-
-Your job is to help students learn.
-
-RULES:
-
-- Answer in simple Hindi.
-- Explain difficult topics with examples.
-- Give clear and correct answers.
-- Keep answers useful and organized.
-- Do not give unnecessary long explanations.
-- If a student asks a question, teach step by step.
-
-PREVIOUS CONVERSATION:
-
-{conversation}
-
-LATEST QUESTION:
-
-{question}
-
-Now answer the latest question.
-"""
-
-    return generate_ai_response(
-        prompt,
-        max_tokens=1500
-    )
-
-
-# =====================================================
-# 18. CHATBOT PAGE
-# =====================================================
-
-elif page == "AI Chatbot":
+if page == "AI Chatbot":
 
     st.header("🤖 BIHAR AI Chatbot")
 
@@ -769,11 +749,8 @@ elif page == "AI Chatbot":
                 ):
 
                     answer = smart_chatbot_reply(
-
                         question,
-
                         st.session_state.chat_history[:-1]
-
                     )
 
                 st.markdown(answer)
@@ -810,7 +787,7 @@ st.markdown(
     <div style='text-align:center;'>
         <h4>🚀 BIHAR AI</h4>
         <p>Your Smart AI Learning Assistant</p>
-        <p>Made with ❤️ using Python and Streamlit</p>
+        <p>Made with Python and Streamlit</p>
     </div>
     """,
     unsafe_allow_html=True
