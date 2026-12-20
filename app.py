@@ -1,21 +1,22 @@
 # =====================================================
-#                 BIHAR AI
-#             COMPLETE AI PLATFORM
+#                  BIHAR AI
+#              COMPLETE AI PLATFORM
 # =====================================================
 
 import os
 import re
 import time
+from pathlib import Path
+
 import streamlit as st
 
-from pathlib import Path
 from google import genai
 from google.genai import types
 from fpdf import FPDF
 
 
 # =====================================================
-# 1. PAGE CONFIGURATION
+# 1. PAGE CONFIG
 # =====================================================
 
 st.set_page_config(
@@ -31,6 +32,9 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+.main {
+    background-color: #f7f9fc;
+}
 
 h1 {
     color: #1565c0;
@@ -46,7 +50,6 @@ h2, h3 {
     border-radius: 10px;
     font-weight: bold;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -76,15 +79,12 @@ def get_api_key():
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
-
         try:
             api_key = st.secrets["GEMINI_API_KEY"]
-
         except Exception:
             api_key = None
 
     if not api_key:
-
         raise RuntimeError(
             "GEMINI_API_KEY nahi mili. "
             "Streamlit Secrets check karein."
@@ -97,6 +97,18 @@ def get_api_key():
 # 5. GEMINI CLIENT
 # =====================================================
 
+@st.cache_resource
+def get_client():
+
+    return genai.Client(
+        api_key=get_api_key()
+    )
+
+
+# =====================================================
+# 6. MODEL DETECTION
+# =====================================================
+
 @st.cache_data(ttl=3600)
 def get_available_models():
 
@@ -111,6 +123,8 @@ def get_available_models():
         if not name:
             continue
 
+        name = name.replace("models/", "")
+
         supported = getattr(
             model,
             "supported_actions",
@@ -120,14 +134,18 @@ def get_available_models():
         if supported and "generateContent" not in supported:
             continue
 
-        name = name.replace("models/", "")
+        if "gemini" not in name.lower():
+            continue
 
-        if "gemini" in name.lower():
-            available.append(name)
+        # Purane unavailable model ko skip karo
+        if name == "gemini-2.5-flash":
+            continue
 
-    # Recommended model ko sabse pehle rakho
+        available.append(name)
+
     preferred = "gemini-3.5-flash-lite"
 
+    # Recommended model first
     available.sort(
         key=lambda name: (
             name != preferred,
@@ -136,72 +154,22 @@ def get_available_models():
     )
 
     if not available:
-        raise RuntimeError("Koi Gemini model nahi mila.")
-
-    return available
-
-    return genai.Client(
-        api_key=get_api_key()
-    )
-
-
-# =====================================================
-# 6. AVAILABLE MODELS
-# =====================================================
-
-@st.cache_data(ttl=3600)
-def get_available_models():
-
-    client = get_client()
-
-    available = []
-
-    for model in client.models.list():
-
-        name = getattr(model, "name", None)
-
-        if not name:
-            continue
-
-        supported = getattr(
-            model,
-            "supported_actions",
-            None
-        )
-
-        if supported and "generateContent" not in supported:
-            continue
-
-        name = name.replace("models/", "")
-
-        if "gemini" in name.lower():
-            available.append(name)
-
-    available.sort(
-        key=lambda name: (
-            "flash" not in name.lower(),
-            "lite" in name.lower()
-        )
-    )
-
-    if not available:
-
         raise RuntimeError(
-            "Koi supported Gemini model nahi mila."
+            "Koi available Gemini model nahi mila."
         )
 
     return available
 
 
 # =====================================================
-# 7. ERROR HANDLING
+# 7. TEMPORARY ERROR CHECK
 # =====================================================
 
 def is_temporary_error(error):
 
     message = str(error).lower()
 
-    temporary_words = [
+    error_codes = [
         "429",
         "500",
         "502",
@@ -214,8 +182,8 @@ def is_temporary_error(error):
     ]
 
     return any(
-        word in message
-        for word in temporary_words
+        code in message
+        for code in error_codes
     )
 
 
@@ -234,49 +202,46 @@ def generate_ai_response(
 
     errors = []
 
-    for model in models[:2]:
+    for model in models[:3]:
 
         try:
 
             response = client.models.generate_content(
-
                 model=model,
-
                 contents=prompt,
-
                 config=types.GenerateContentConfig(
-
                     temperature=0.4,
-
                     max_output_tokens=max_tokens
-
                 )
-
             )
 
             answer = response.text
 
             if answer and answer.strip():
-
                 return answer.strip()
 
             errors.append(
                 f"{model}: Empty response"
             )
 
-       except Exception as error:
+        except Exception as error:
 
-    errors.append(str(error))
+            errors.append(str(error))
 
-    if is_temporary_error(error) or "404" in str(error):
+            message = str(error).lower()
 
-        continue
+            if (
+                is_temporary_error(error)
+                or "404" in message
+                or "not_found" in message
+            ):
+                continue
 
-    raise 
+            raise
 
     raise RuntimeError(
-        "Gemini abhi busy hai. "
-        "Thodi der baad dobara try karein."
+        "Gemini abhi jawab nahi de pa raha. "
+        "Model availability aur API access check karein."
     )
 
 
@@ -323,7 +288,7 @@ RULES:
 
 - Explain in simple language.
 - Use headings and subheadings.
-- Give examples.
+- Give examples wherever useful.
 - Explain difficult English words in Hindi.
 - Do not invent facts.
 - Make notes useful for students.
@@ -345,15 +310,10 @@ Prepare complete study notes.
 def get_video_id(url):
 
     patterns = [
-
         r"(?:youtube\.com/watch\?v=)([a-zA-Z0-9_-]{11})",
-
         r"(?:youtu\.be/)([a-zA-Z0-9_-]{11})",
-
         r"(?:youtube\.com/embed/)([a-zA-Z0-9_-]{11})",
-
         r"(?:youtube\.com/shorts/)([a-zA-Z0-9_-]{11})"
-
     ]
 
     for pattern in patterns:
@@ -361,7 +321,6 @@ def get_video_id(url):
         match = re.search(pattern, url)
 
         if match:
-
             return match.group(1)
 
     raise ValueError(
@@ -403,7 +362,7 @@ def fetch_youtube_transcript(url):
 
 
 # =====================================================
-# 12. PDF GENERATOR
+# 12. HINDI PDF GENERATOR
 # =====================================================
 
 def create_pdf(content):
@@ -416,7 +375,7 @@ def create_pdf(content):
     if not font_path.exists():
 
         raise FileNotFoundError(
-            "Hindi font file nahi mili."
+            "NotoSansDevanagari-Regular.ttf file nahi mili."
         )
 
     pdf = FPDF()
@@ -517,11 +476,9 @@ Answer the latest question.
 # =====================================================
 
 if "generated_notes" not in st.session_state:
-
     st.session_state.generated_notes = ""
 
 if "chat_history" not in st.session_state:
-
     st.session_state.chat_history = []
 
 
@@ -532,20 +489,17 @@ if "chat_history" not in st.session_state:
 st.sidebar.title("📚 BIHAR AI")
 
 page = st.sidebar.radio(
-
     "Choose Service",
-
     [
         "AI Notes Generator",
         "YouTube Notes",
         "AI Chatbot"
     ]
-
 )
 
 
 # =====================================================
-# 16. AI NOTES PAGE
+# 16. AI NOTES GENERATOR
 # =====================================================
 
 if page == "AI Notes Generator":
@@ -580,9 +534,7 @@ if page == "AI Notes Generator":
 
         if not topic.strip():
 
-            st.warning(
-                "Pehle topic likhein."
-            )
+            st.warning("Pehle topic likhein.")
 
         else:
 
@@ -606,9 +558,7 @@ if page == "AI Notes Generator":
 
             except Exception as error:
 
-                st.error(
-                    f"Error: {error}"
-                )
+                st.error(f"Error: {error}")
 
     if st.session_state.generated_notes:
 
@@ -642,16 +592,14 @@ if page == "AI Notes Generator":
 
         except Exception as error:
 
-            st.warning(
-                f"PDF Error: {error}"
-            )
+            st.warning(f"PDF Error: {error}")
 
 
 # =====================================================
-# 17. YOUTUBE NOTES PAGE
+# 17. YOUTUBE NOTES
 # =====================================================
 
-if page == "YouTube Notes":
+elif page == "YouTube Notes":
 
     st.header("🎥 YouTube Video Notes")
 
@@ -663,9 +611,7 @@ if page == "YouTube Notes":
 
         if not youtube_url.strip():
 
-            st.warning(
-                "YouTube link dalein."
-            )
+            st.warning("YouTube link dalein.")
 
         else:
 
@@ -697,9 +643,7 @@ if page == "YouTube Notes":
 
             except Exception as error:
 
-                st.error(
-                    f"Error: {error}"
-                )
+                st.error(f"Error: {error}")
 
     if st.session_state.generated_notes:
 
@@ -733,16 +677,14 @@ if page == "YouTube Notes":
 
         except Exception as error:
 
-            st.warning(
-                f"PDF Error: {error}"
-            )
+            st.warning(f"PDF Error: {error}")
 
 
 # =====================================================
-# 18. AI CHATBOT PAGE
+# 18. AI CHATBOT
 # =====================================================
 
-if page == "AI Chatbot":
+elif page == "AI Chatbot":
 
     st.header("🤖 BIHAR AI Chatbot")
 
@@ -752,13 +694,9 @@ if page == "AI Chatbot":
 
     for message in st.session_state.chat_history:
 
-        with st.chat_message(
-            message["role"]
-        ):
+        with st.chat_message(message["role"]):
 
-            st.markdown(
-                message["content"]
-            )
+            st.markdown(message["content"])
 
     question = st.chat_input(
         "Yahan apna sawal likhein..."
@@ -767,15 +705,11 @@ if page == "AI Chatbot":
     if question:
 
         st.session_state.chat_history.append({
-
             "role": "user",
-
             "content": question
-
         })
 
         with st.chat_message("user"):
-
             st.markdown(question)
 
         with st.chat_message("assistant"):
@@ -794,11 +728,8 @@ if page == "AI Chatbot":
                 st.markdown(answer)
 
                 st.session_state.chat_history.append({
-
                     "role": "assistant",
-
                     "content": answer
-
                 })
 
             except Exception as error:
