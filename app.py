@@ -35,7 +35,7 @@ if st.button("Generate Hindi Notes"):
             with st.spinner("BIHAR AI notes bana raha hai..."):
 
                 response = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.5-flash-lite",
                     contents=(
                         "Is transcript ko simple Hindi mein "
                         "detailed study notes mein badlo. "
