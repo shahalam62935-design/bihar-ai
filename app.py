@@ -655,103 +655,130 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-
 # ==========================================
-# BIHAR AI - FIXED AI CHATBOT
+# BIHAR AI - SMART CHATBOT V2
 # ==========================================
 
-st.divider()
+def smart_chatbot_reply(question, history):
 
-st.header("🤖 BIHAR AI Chatbot")
+    client = get_client()
 
-st.write("Apna sawal poochhiye aur AI se jawab paiye.")
+    models = get_available_models()
 
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
+    if not models:
+        raise RuntimeError("Koi Gemini model available nahi hai.")
 
-# Previous chat display
-for chat in st.session_state.chat_history:
+    conversation = ""
 
-    with st.chat_message(chat["role"]):
-        st.markdown(chat["content"])
+    for chat in history[-10:]:
+        role = "Student" if chat["role"] == "user" else "BIHAR AI"
+        conversation += f"\n{role}: {chat['content']}\n"
 
-# User question
-user_question = st.chat_input(
-    "Yahan apna sawal likhein..."
-)
+    prompt = f"""
+You are BIHAR AI, an expert educational assistant.
 
-if user_question:
+Answer in simple Hindi or the language used by the student.
+Explain difficult topics with examples.
+Give accurate, clear and helpful answers.
 
-    with st.chat_message("user"):
-        st.markdown(user_question)
+Previous conversation:
+{conversation}
 
-    st.session_state.chat_history.append({
-        "role": "user",
-        "content": user_question
-    })
+Latest question:
+{question}
+"""
 
-    with st.chat_message("assistant"):
+    errors = []
 
-        with st.spinner("BIHAR AI soch raha hai..."):
+    # Try up to 3 available models
+    for model in models[:3]:
+
+        # Retry temporary server errors
+        for attempt in range(2):
 
             try:
-
-                # Gemini Client
-                client = get_client()
-
-                # Available model
-                models = get_available_models()
-
-                if not models:
-                    raise RuntimeError(
-                        "Koi Gemini model available nahi hai."
-                    )
-
-                model = models[0]
-
-                # Previous conversation context
-                history_text = ""
-
-                for chat in st.session_state.chat_history:
-                    role = (
-                        "User"
-                        if chat["role"] == "user"
-                        else "BIHAR AI"
-                    )
-
-                    history_text += (
-                        f"\n{role}: {chat['content']}\n"
-                    )
-
-                prompt = f"""
-You are BIHAR AI, a helpful educational assistant.
-
-Answer in simple Hindi or the language
-used by the student.
-
-Explain difficult topics with examples.
-
-Conversation:
-{history_text}
-
-Give a helpful answer to the latest question.
-"""
 
                 response = client.models.generate_content(
                     model=model,
                     contents=prompt,
                     config=types.GenerateContentConfig(
-                        temperature=0.5,
+                        temperature=0.4,
                         max_output_tokens=3000
                     )
                 )
 
                 answer = response.text
 
-                if not answer:
-                    raise ValueError(
-                        "AI ka jawab khali hai."
-                    )
+                if answer and answer.strip():
+                    return answer
+
+                raise ValueError("AI response empty hai.")
+
+            except Exception as error:
+
+                message = str(error).lower()
+
+                errors.append(f"{model}: {error}")
+
+                temporary = any(code in message for code in [
+                    "503", "429", "500", "502", "504",
+                    "unavailable", "resource_exhausted",
+                    "timeout"
+                ])
+
+                if temporary and attempt == 0:
+                    time.sleep(2)
+                    continue
+
+                if temporary:
+                    break
+
+                if "404" in message:
+                    break
+
+                raise
+
+    raise RuntimeError(
+        "Gemini ke sabhi try kiye gaye models abhi busy hain. "
+        "Kuch der baad dobara koshish karein.\n"
+        + "\n".join(errors[-3:])
+    )
+
+
+# CHAT INTERFACE
+
+st.divider()
+st.header("🤖 BIHAR AI Chatbot")
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+for chat in st.session_state.chat_history:
+    with st.chat_message(chat["role"]):
+        st.markdown(chat["content"])
+
+user_question = st.chat_input("Apna sawal likhein...")
+
+if user_question:
+
+    st.session_state.chat_history.append({
+        "role": "user",
+        "content": user_question
+    })
+
+    with st.chat_message("user"):
+        st.markdown(user_question)
+
+    with st.chat_message("assistant"):
+
+        with st.spinner("BIHAR AI jawab taiyar kar raha hai..."):
+
+            try:
+
+                answer = smart_chatbot_reply(
+                    user_question,
+                    st.session_state.chat_history[:-1]
+                )
 
                 st.markdown(answer)
 
@@ -762,14 +789,10 @@ Give a helpful answer to the latest question.
 
             except Exception as error:
 
-                st.error(
-                    f"Chatbot Error: {error}"
-                )
+                st.error(f"Chatbot Error: {error}")
 
 st.divider()
 
 if st.button("🗑️ Clear Chat"):
-
     st.session_state.chat_history = []
-
     st.rerun()
