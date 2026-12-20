@@ -1,74 +1,21 @@
-import streamlit as st
-from google import genai
-from fpdf import FPDF
-from pathlib import Path
+# ==========================================
+# BIHAR AI - ADVANCED AI NOTES ENGINE
+# ==========================================
+
 import os
+import time
+import random
+import streamlit as st
 
-# -----------------------------
-# BIHAR AI CONFIGURATION
-# -----------------------------
+from google import genai
+from google.genai import types
 
-st.set_page_config(
-    page_title="BIHAR AI",
-    page_icon="📚",
-    layout="centered"
-)
 
-# -----------------------------
-# DESIGN
-# -----------------------------
+# ------------------------------------------
+# 1. GEMINI CLIENT
+# ------------------------------------------
 
-st.markdown("""
-<style>
-.stApp {
-    background-color: #ffffff;
-}
-
-h1 {
-    color: #1565C0;
-    text-align: center;
-}
-
-.subtitle {
-    text-align: center;
-    color: #555555;
-}
-
-.stButton>button {
-    width: 100%;
-    background-color: #1565C0;
-    color: white;
-    border-radius: 10px;
-    height: 50px;
-    font-size: 18px;
-}
-</style>
-""", unsafe_allow_html=True)
-
-# -----------------------------
-# HEADER
-# -----------------------------
-
-st.title("📚 BIHAR AI")
-
-st.markdown(
-    '<p class="subtitle">Your Smart AI Learning Assistant</p>',
-    unsafe_allow_html=True
-)
-
-st.divider()
-
-st.subheader("🎓 AI Study Notes Generator")
-
-st.write(
-    "YouTube video ke transcript se Hindi mein "
-    "aasaan aur detailed notes banayein."
-)
-
-# -----------------------------
-# API CONNECTION
-# -----------------------------
-
+@st.cache_resource
 def get_gemini_client():
 
     api_key = st.secrets.get(
@@ -78,224 +25,189 @@ def get_gemini_client():
 
     if not api_key:
         raise ValueError(
-            "Gemini API Key nahi mili. "
+            "Gemini API Key missing. "
             "Streamlit Secrets check karein."
         )
 
-    return genai.Client(api_key=api_key)
+    return genai.Client(
+        api_key=api_key
+    )
 
 
-# -----------------------------
-# NOTES GENERATOR
-# -----------------------------
+# ------------------------------------------
+# 2. ERROR CHECK
+# ------------------------------------------
+
+def is_temporary_error(error):
+
+    message = str(error).lower()
+
+    temporary_codes = [
+        "429",
+        "500",
+        "502",
+        "503",
+        "504",
+        "unavailable",
+        "resource_exhausted",
+        "timeout",
+        "rate limit"
+    ]
+
+    return any(
+        code in message
+        for code in temporary_codes
+    )
+
+
+# ------------------------------------------
+# 3. AI MODEL ENGINE
+# ------------------------------------------
 
 def generate_notes(transcript):
 
+    if not transcript or not transcript.strip():
+        raise ValueError("Transcript khali hai.")
+
+    if len(transcript) > 100000:
+        raise ValueError(
+            "Transcript bahut lamba hai. "
+            "Kripya chhote parts mein paste karein."
+        )
+
     client = get_gemini_client()
 
+    models = [
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite"
+    ]
+
     prompt = f"""
-    Tum BIHAR AI ke expert teacher ho.
+You are BIHAR AI, an advanced educational assistant.
 
-    Neeche diye gaye transcript se
-    detailed educational notes banao.
+Create high-quality educational notes from the
+following transcript.
 
-    Rules:
+LANGUAGE:
+Easy Hindi with important English terminology.
 
-    1. Notes Hindi mein banao.
-    2. Language bahut aasaan rakho.
-    3. Important English terms bhi likho.
-    4. Har topic ko examples ke saath samjhao.
-    5. Important points alag dikhao.
-    6. Short questions aur answers banao.
-    7. MCQ questions banao.
-    8. Notes ko headings mein divide karo.
-    9. Koi bhi important information mat chhodo.
+NOTE STRUCTURE:
 
-    Transcript:
+1. Chapter Introduction
+2. Learning Objectives
+3. Detailed Explanation
+4. Important Definitions
+5. Important Facts
+6. Examples
+7. Short Notes
+8. Important Questions and Answers
+9. 15 MCQ Questions
+10. MCQ Answer Key
+11. Quick Revision
+12. Chapter Summary
 
-    {transcript}
-    """
+SPECIAL INSTRUCTIONS:
 
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=prompt
+- Explain every topic in simple Hindi.
+- Use proper headings.
+- Give examples wherever useful.
+- Do not invent facts.
+- Maintain factual accuracy.
+- Highlight important examination points.
+- Explain difficult English words in Hindi.
+- Make notes useful for competitive exams.
+- Keep the output well organized.
+
+TRANSCRIPT:
+
+{transcript}
+"""
+
+    errors = []
+
+    for model in models:
+
+        for attempt in range(2):
+
+            try:
+
+                response = client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0.3,
+                        max_output_tokens=12000
+                    )
+                )
+
+                result = response.text
+
+                if result and result.strip():
+
+                    return result
+
+                raise ValueError(
+                    "AI response empty hai."
+                )
+
+            except Exception as error:
+
+                errors.append(
+                    f"{model}: {str(error)}"
+                )
+
+                if is_temporary_error(error):
+
+                    if attempt == 0:
+
+                        wait = 5 + random.randint(0, 3)
+
+                        time.sleep(wait)
+
+                        continue
+
+                    break
+
+                if "404" in str(error):
+                    break
+
+                if "400" in str(error):
+                    raise RuntimeError(
+                        f"Request error: {error}"
+                    )
+
+                if "403" in str(error):
+                    raise RuntimeError(
+                        "API permission error. "
+                        "API Key aur project check karein."
+                    )
+
+                raise RuntimeError(str(error))
+
+    raise RuntimeError(
+        "BIHAR AI ke sabhi configured models "
+        "abhi response nahi de pa rahe hain.\n\n"
+        + "\n".join(errors)
     )
 
-    if not response.text:
-        raise ValueError("AI se notes generate nahi hue.")
 
-    return response.text
+# ------------------------------------------
+# 4. MODEL AVAILABILITY CHECK
+# ------------------------------------------
 
+def check_available_models():
 
-# -----------------------------
-# PDF GENERATOR
-# -----------------------------
+    client = get_gemini_client()
 
-def create_pdf(notes):
+    available = []
 
-    pdf = FPDF()
+    for model in client.models.list():
 
-    pdf.add_page()
+        name = getattr(model, "name", "")
 
-    pdf.set_auto_page_break(
-        auto=True,
-        margin=15
-    )
+        if name and "gemini" in name.lower():
 
-    font_path = Path(__file__).parent / (
-        "NotoSansDevanagari-Regular.ttf"
-    )
+            available.append(name)
 
-    if not font_path.exists():
-        raise FileNotFoundError(
-            "Hindi Font File nahi mili."
-        )
-
-    pdf.add_font(
-        "Hindi",
-        fname=str(font_path)
-    )
-
-    # Hindi text shaping
-    pdf.set_text_shaping(
-        use_shaping_engine=True
-    )
-
-    pdf.set_font(
-        "Hindi",
-        size=18
-    )
-
-    pdf.cell(
-        0,
-        15,
-        "BIHAR AI - STUDY NOTES",
-        align="C"
-    )
-
-    pdf.ln(15)
-
-    pdf.set_font(
-        "Hindi",
-        size=12
-    )
-
-    pdf.multi_cell(
-        0,
-        9,
-        notes
-    )
-
-    return bytes(pdf.output())
-
-
-# -----------------------------
-# USER INPUT
-# -----------------------------
-
-video_title = st.text_input(
-    "📌 Video ka naam",
-    placeholder="Video ka title likhein"
-)
-
-youtube_link = st.text_input(
-    "🔗 YouTube Video Link",
-    placeholder="YouTube URL paste karein"
-)
-
-transcript = st.text_area(
-    "📝 Video Transcript",
-    placeholder="Yahan video ka transcript paste karein...",
-    height=250
-)
-
-st.caption(
-    "Note: YouTube link dene se transcript automatically "
-    "download nahi hoga. Transcript yahan paste karein."
-)
-
-# -----------------------------
-# GENERATE BUTTON
-# -----------------------------
-
-if st.button("🚀 Generate AI Notes"):
-
-    if not transcript.strip():
-
-        st.warning(
-            "Pehle video ka transcript paste karein."
-        )
-
-    else:
-
-        try:
-
-            with st.spinner(
-                "BIHAR AI aapke notes bana raha hai..."
-            ):
-
-                notes = generate_notes(transcript)
-
-                st.session_state["notes"] = notes
-
-                st.session_state["title"] = video_title
-
-            st.success(
-                "AI Notes Successfully Generated!"
-            )
-
-        except Exception as e:
-
-            st.error(
-                f"Notes Error: {str(e)}"
-            )
-
-
-# -----------------------------
-# DISPLAY NOTES
-# -----------------------------
-
-if "notes" in st.session_state:
-
-    st.divider()
-
-    st.subheader("📖 Your AI Notes")
-
-    st.markdown(
-        st.session_state["notes"]
-    )
-
-    # -------------------------
-    # DOWNLOAD PDF
-    # -------------------------
-
-    try:
-
-        pdf_data = create_pdf(
-            st.session_state["notes"]
-        )
-
-        st.download_button(
-            label="📥 Download Hindi PDF",
-            data=pdf_data,
-            file_name="BIHAR_AI_Notes.pdf",
-            mime="application/pdf"
-        )
-
-    except Exception as e:
-
-        st.error(
-            f"PDF Error: {str(e)}"
-        )
-
-
-# -----------------------------
-# FOOTER
-# -----------------------------
-
-st.divider()
-
-st.markdown(
-    "<center>Made with ❤️ by BIHAR AI</center>",
-    unsafe_allow_html=True
-)
+    return available
