@@ -264,15 +264,15 @@ def generate_ai_response(
                 f"{model}: Empty response"
             )
 
-        except Exception as error:
+       except Exception as error:
 
-            errors.append(str(error))
+    errors.append(str(error))
 
-          if is_temporary_error(error) or "404" in str(error):
+    if is_temporary_error(error) or "404" in str(error):
 
-    continue
+        continue
 
-raise  
+    raise 
 
     raise RuntimeError(
         "Gemini abhi busy hai. "
