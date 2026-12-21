@@ -43,51 +43,20 @@ if "uploaded_files" not in st.session_state:
 # =====================================
 
 # =====================================
-# PREMIUM BIHAR AI DESIGN
+# BIHAR AI PREMIUM DARK DESIGN
 # =====================================
 
 st.markdown("""
-/* DARK CHAT INPUT BOX */
-
-[data-testid="stChatInput"] {
-    background-color: #303030 !important;
-    border: 1px solid #555555 !important;
-    border-radius: 18px !important;
-}
-
-[data-testid="stChatInput"] textarea {
-    background-color: #303030 !important;
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-    font-size: 17px !important;
-}
-
-[data-testid="stChatInput"] textarea::placeholder {
-    color: #AAAAAA !important;
-}
-
-/* DARK TEXT AREA */
-
-.stTextArea textarea {
-    background-color: #303030 !important;
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-}
-
-/* DARK UPLOAD BOX */
-
-[data-testid="stFileUploader"] {
-    background-color: #303030 !important;
-    color: white !important;
-}
 <style>
 
+/* MAIN BACKGROUND */
+
 .stApp {
-    background: #212121;
-    color: #FFFFFF;
+    background-color: #212121 !important;
+    color: #FFFFFF !important;
 }
 
-/* Main Area */
+/* MAIN CONTAINER */
 
 .block-container {
     max-width: 950px;
@@ -95,127 +64,138 @@ st.markdown("""
     padding-bottom: 5rem;
 }
 
-/* Header */
+/* HEADER */
 
 .main-title {
     text-align: center;
     font-size: 36px;
     font-weight: 800;
-    color: #FFFFFF;
+    color: #FFFFFF !important;
 }
 
 .subtitle {
     text-align: center;
-    color: #BBBBBB;
-    font-size: 15px;
+    color: #BBBBBB !important;
+    font-size: 16px;
 }
 
-/* All Text */
+/* ALL TEXT */
 
-p, label, span, div {
-    font-family: Arial, sans-serif;
+.stApp p,
+.stApp label,
+.stApp h1,
+.stApp h2,
+.stApp h3 {
+    color: #FFFFFF !important;
 }
 
-/* Input Box */
+/* INPUT BOX DARK */
 
-/* CHAT BOX DARK DESIGN */
+[data-testid="stTextArea"] textarea {
+    background-color: #303030 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    border: 1px solid #555555 !important;
+    border-radius: 16px !important;
+    font-size: 17px !important;
+    padding: 15px !important;
+    caret-color: white !important;
+}
+
+/* PLACEHOLDER */
+
+[data-testid="stTextArea"] textarea::placeholder {
+    color: #AAAAAA !important;
+    -webkit-text-fill-color: #AAAAAA !important;
+}
+
+/* CHAT MESSAGE BOX */
 
 [data-testid="stChatMessage"] {
-    background-color: #252525 !important;
+    background-color: #303030 !important;
     border: 1px solid #444444 !important;
     border-radius: 16px !important;
     padding: 18px !important;
-    margin-bottom: 18px !important;
+    margin-bottom: 15px !important;
 }
 
-/* CHAT TEXT CLEAR */
+/* CHAT ANSWER TEXT */
 
 [data-testid="stChatMessage"] p,
-[data-testid="stChatMessage"] span,
 [data-testid="stChatMessage"] li,
-[data-testid="stChatMessage"] strong,
-[data-testid="stChatMessage"] div {
+[data-testid="stChatMessage"] span {
     color: #FFFFFF !important;
     font-size: 17px !important;
     line-height: 1.8 !important;
 }
 
-/* AI HEADINGS */
+/* CHAT HEADINGS */
 
 [data-testid="stChatMessage"] h1,
 [data-testid="stChatMessage"] h2,
 [data-testid="stChatMessage"] h3 {
     color: #38BDF8 !important;
 }
-.stTextArea textarea::placeholder {
-    color: #AAAAAA !important;
+
+/* CODE BLOCK */
+
+[data-testid="stChatMessage"] pre {
+    background-color: #111827 !important;
+    color: #FFFFFF !important;
+    border-radius: 12px !important;
+    padding: 15px !important;
 }
 
-/* File Upload */
+/* FILE UPLOAD */
 
 [data-testid="stFileUploader"] {
-    background: #303030;
-    border: 1px solid #555555;
-    border-radius: 15px;
-    padding: 12px;
-    color: white !important;
+    background-color: #303030 !important;
+    border: 1px solid #555555 !important;
+    border-radius: 16px !important;
+    padding: 15px !important;
 }
 
 [data-testid="stFileUploader"] * {
-    color: white !important;
-}
-
-/* Buttons */
-
-.stButton button {
-    background: #FFFFFF;
-    color: #111111;
-    border: none;
-    border-radius: 25px;
-    font-size: 16px;
-    font-weight: bold;
-    padding: 12px;
-    width: 100%;
-}
-
-.stButton button:hover {
-    background: #DDDDDD;
-    color: #000000;
-}
-
-/* Chat Messages */
-
-[data-testid="stChatMessage"] {
-    background: #303030;
-    border-radius: 15px;
-    padding: 15px;
-    margin-bottom: 12px;
-}
-
-/* Sidebar */
-
-[data-testid="stSidebar"] {
-    background: #171717;
-}
-
-[data-testid="stSidebar"] * {
-    color: #FFFFFF;
-}
-
-/* Headings */
-
-h1, h2, h3 {
     color: #FFFFFF !important;
 }
 
-/* Divider */
+/* BUTTON */
+
+.stButton button {
+    background-color: #FFFFFF !important;
+    color: #111111 !important;
+    border-radius: 25px !important;
+    border: none !important;
+    font-size: 16px !important;
+    font-weight: bold !important;
+    padding: 12px !important;
+}
+
+/* BUTTON HOVER */
+
+.stButton button:hover {
+    background-color: #38BDF8 !important;
+    color: #000000 !important;
+}
+
+/* SIDEBAR */
+
+[data-testid="stSidebar"] {
+    background-color: #171717 !important;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
+}
+
+/* DIVIDER */
 
 hr {
-    border-color: #444444;
+    border-color: #444444 !important;
 }
 
 </style>
-""", unsafe_allow_html=True)
+""", unsafe_allow_html=True) 
 
 # =====================================
 # HEADER
