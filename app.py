@@ -6,7 +6,7 @@ from pathlib import Path
 from google import genai
 
 # =====================================
-# BIHAR AI ASSISTANT 1.0
+# BIHAR AI ASSISTANT 2.0
 # =====================================
 
 st.set_page_config(
@@ -29,21 +29,14 @@ except Exception:
     st.stop()
 
 # =====================================
-# SESSION
+# SESSION STATE
 # =====================================
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-if "uploaded_files" not in st.session_state:
-    st.session_state.uploaded_files = []
-
 # =====================================
-# DESIGN
-# =====================================
-
-# =====================================
-# BIHAR AI PREMIUM DARK DESIGN
+# PREMIUM DARK DESIGN
 # =====================================
 
 st.markdown("""
@@ -52,34 +45,35 @@ st.markdown("""
 /* MAIN BACKGROUND */
 
 .stApp {
-    background-color: #212121 !important;
+    background: #212121 !important;
     color: #FFFFFF !important;
 }
 
-/* MAIN CONTAINER */
+/* MAIN WIDTH */
 
 .block-container {
-    max-width: 950px;
+    max-width: 900px;
     padding-top: 2rem;
-    padding-bottom: 5rem;
+    padding-bottom: 4rem;
 }
 
 /* HEADER */
 
 .main-title {
     text-align: center;
-    font-size: 36px;
+    font-size: 38px;
     font-weight: 800;
-    color: #FFFFFF !important;
+    color: #FFFFFF;
+    letter-spacing: 1px;
 }
 
 .subtitle {
     text-align: center;
-    color: #BBBBBB !important;
-    font-size: 16px;
+    color: #AAAAAA;
+    font-size: 15px;
 }
 
-/* ALL TEXT */
+/* TEXT */
 
 .stApp p,
 .stApp label,
@@ -89,43 +83,58 @@ st.markdown("""
     color: #FFFFFF !important;
 }
 
-/* INPUT BOX DARK */
+/* MESSAGE BOX */
 
 [data-testid="stTextArea"] textarea {
-    background-color: #303030 !important;
+    background: #303030 !important;
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
     border: 1px solid #555555 !important;
-    border-radius: 16px !important;
+    border-radius: 18px !important;
+    padding: 16px !important;
     font-size: 17px !important;
-    padding: 15px !important;
-    caret-color: white !important;
+    caret-color: #FFFFFF !important;
 }
 
-/* PLACEHOLDER */
+[data-testid="stTextArea"] textarea:focus {
+    border: 1px solid #38BDF8 !important;
+    box-shadow: 0 0 0 1px #38BDF8 !important;
+}
 
 [data-testid="stTextArea"] textarea::placeholder {
     color: #AAAAAA !important;
     -webkit-text-fill-color: #AAAAAA !important;
 }
 
-/* CHAT MESSAGE BOX */
+/* FILE UPLOADER */
+
+[data-testid="stFileUploader"] {
+    background: #303030 !important;
+    border: 1px solid #555555 !important;
+    border-radius: 16px !important;
+    padding: 14px !important;
+}
+
+[data-testid="stFileUploader"] * {
+    color: #FFFFFF !important;
+}
+
+/* CHAT BOX */
 
 [data-testid="stChatMessage"] {
-    background-color: #303030 !important;
+    background: #303030 !important;
     border: 1px solid #444444 !important;
-    border-radius: 16px !important;
+    border-radius: 18px !important;
     padding: 18px !important;
     margin-bottom: 15px !important;
 }
 
-/* CHAT ANSWER TEXT */
+/* CHAT TEXT */
 
 [data-testid="stChatMessage"] p,
-[data-testid="stChatMessage"] li,
-[data-testid="stChatMessage"] span {
+[data-testid="stChatMessage"] li {
     color: #FFFFFF !important;
-    font-size: 17px !important;
+    font-size: 16px !important;
     line-height: 1.8 !important;
 }
 
@@ -137,51 +146,46 @@ st.markdown("""
     color: #38BDF8 !important;
 }
 
-/* CODE BLOCK */
+/* CODE */
 
 [data-testid="stChatMessage"] pre {
-    background-color: #111827 !important;
-    color: #FFFFFF !important;
+    background: #111827 !important;
     border-radius: 12px !important;
     padding: 15px !important;
 }
 
-/* FILE UPLOAD */
-
-[data-testid="stFileUploader"] {
-    background-color: #303030 !important;
-    border: 1px solid #555555 !important;
-    border-radius: 16px !important;
-    padding: 15px !important;
-}
-
-[data-testid="stFileUploader"] * {
-    color: #FFFFFF !important;
-}
-
 /* BUTTON */
 
-.stButton button {
-    background-color: #FFFFFF !important;
+.stButton button,
+.stFormSubmitButton button {
+    background: #FFFFFF !important;
     color: #111111 !important;
     border-radius: 25px !important;
     border: none !important;
-    font-size: 16px !important;
     font-weight: bold !important;
     padding: 12px !important;
+    transition: 0.2s;
 }
 
-/* BUTTON HOVER */
-
-.stButton button:hover {
-    background-color: #38BDF8 !important;
+.stButton button:hover,
+.stFormSubmitButton button:hover {
+    background: #38BDF8 !important;
     color: #000000 !important;
+}
+
+/* FORM CARD */
+
+[data-testid="stForm"] {
+    background: #262626 !important;
+    border: 1px solid #444444 !important;
+    border-radius: 22px !important;
+    padding: 18px !important;
 }
 
 /* SIDEBAR */
 
 [data-testid="stSidebar"] {
-    background-color: #171717 !important;
+    background: #171717 !important;
 }
 
 [data-testid="stSidebar"] * {
@@ -194,8 +198,14 @@ hr {
     border-color: #444444 !important;
 }
 
+/* CAPTION */
+
+.stCaption {
+    color: #AAAAAA !important;
+}
+
 </style>
-""", unsafe_allow_html=True) 
+""", unsafe_allow_html=True)
 
 # =====================================
 # HEADER
@@ -221,9 +231,10 @@ with st.sidebar:
 
     st.title("🤖 BIHAR AI")
 
-    st.write("Your Smart AI Assistant")
+    st.caption("Your Smart AI Assistant")
 
     if st.button("➕ New Chat", use_container_width=True):
+
         st.session_state.messages = []
         st.rerun()
 
@@ -239,47 +250,12 @@ with st.sidebar:
     st.write("💻 Coding Assistant")
     st.write("🌐 Language Assistant")
 
-# =====================================
-# CHAT HISTORY
-# =====================================
+    st.divider()
 
-for message in st.session_state.messages:
-
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+    st.caption("BIHAR AI Version 2.0")
 
 # =====================================
-# UNIVERSAL FILE UPLOAD
-# =====================================
-
-st.subheader("📎 Upload Your Files")
-
-uploaded_files = st.file_uploader(
-    "Upload PDF, Image, Audio, Video or Text Files",
-    type=[
-        "pdf", "png", "jpg", "jpeg", "webp",
-        "mp3", "wav", "m4a",
-        "mp4", "mov",
-        "txt", "csv"
-    ],
-    accept_multiple_files=True,
-    help="अपनी फाइल अपलोड करें।"
-)
-
-# =====================================
-# USER INSTRUCTION
-# =====================================
-
-st.subheader("💬 What should BIHAR AI do?")
-
-prompt = st.text_area(
-    "अपना निर्देश लिखें",
-    placeholder="उदाहरण: इस PDF को पढ़कर 50 महत्वपूर्ण प्रश्न बनाओ...",
-    height=110
-)
-
-# =====================================
-# AI PROCESSING
+# AI PROCESSING FUNCTION
 # =====================================
 
 def ask_bihar_ai(prompt, files):
@@ -290,6 +266,7 @@ def ask_bihar_ai(prompt, files):
     You are BIHAR AI, an intelligent personal AI assistant.
 
     Rules:
+
     1. Understand the user's instructions.
     2. Answer in the language requested by the user.
     3. Support Hindi and English.
@@ -298,6 +275,8 @@ def ask_bihar_ai(prompt, files):
     6. Never invent information from files.
     7. Help with education, coding, writing,
        translation and general tasks.
+    8. Use headings and bullet points when useful.
+    9. Give clear and well-organized answers.
     """
 
     contents.append(system_prompt)
@@ -311,21 +290,24 @@ def ask_bihar_ai(prompt, files):
 
         for uploaded in files:
 
-            suffix = Path(uploaded.name).suffix
+            suffix = Path(uploaded.name).suffix.lower()
 
-            # Text files
-            if suffix.lower() == ".txt":
+            # TEXT FILE
+
+            if suffix == ".txt":
 
                 text_content = uploaded.getvalue().decode(
-                    "utf-8", errors="replace"
+                    "utf-8",
+                    errors="replace"
                 )
 
                 contents.append(
                     f"FILE: {uploaded.name}\n{text_content}"
                 )
 
-            # CSV files
-            elif suffix.lower() == ".csv":
+            # CSV FILE
+
+            elif suffix == ".csv":
 
                 import pandas as pd
                 import io
@@ -338,7 +320,8 @@ def ask_bihar_ai(prompt, files):
                     f"FILE: {uploaded.name}\n{df.to_string()}"
                 )
 
-            # PDF, Image, Audio, Video
+            # PDF, IMAGE, AUDIO, VIDEO
+
             else:
 
                 with tempfile.NamedTemporaryFile(
@@ -357,7 +340,8 @@ def ask_bihar_ai(prompt, files):
 
                 remote_files.append(remote_file)
 
-                # Wait for processing when required
+                # WAIT FOR PROCESSING
+
                 while (
                     remote_file.state
                     and remote_file.state.name == "PROCESSING"
@@ -373,6 +357,7 @@ def ask_bihar_ai(prompt, files):
                     remote_file.state
                     and remote_file.state.name == "FAILED"
                 ):
+
                     raise Exception(
                         f"{uploaded.name} प्रोसेस नहीं हो सकी।"
                     )
@@ -383,14 +368,18 @@ def ask_bihar_ai(prompt, files):
                     f"Uploaded filename: {uploaded.name}"
                 )
 
+        # GEMINI RESPONSE
+
         response = client.models.generate_content(
             model=MODEL,
             contents=contents
         )
 
-        return response.text or "AI से कोई टेक्स्ट जवाब नहीं मिला।"
+        return response.text or "अभी जवाब उपलब्ध नहीं है।"
 
     finally:
+
+        # DELETE TEMPORARY GEMINI FILES
 
         for remote_file in remote_files:
 
@@ -398,20 +387,78 @@ def ask_bihar_ai(prompt, files):
                 client.files.delete(
                     name=remote_file.name
                 )
+
             except Exception:
                 pass
+
+        # DELETE LOCAL TEMP FILES
 
         for path in temp_paths:
 
             try:
                 os.remove(path)
+
             except OSError:
                 pass
+
 # =====================================
-# SEND BUTTON
+# CHAT HISTORY
 # =====================================
 
-if st.button("🚀 Send to BIHAR AI", use_container_width=True):
+for message in st.session_state.messages:
+
+    with st.chat_message(message["role"]):
+
+        st.markdown(message["content"])
+
+# =====================================
+# SMART MESSAGE BOX
+# =====================================
+
+st.markdown("### 💬 Ask BIHAR AI")
+
+st.caption(
+    "अपना सवाल लिखें या फाइल अपलोड करके BIHAR AI को निर्देश दें।"
+)
+
+with st.form("bihar_ai_message_form"):
+
+    prompt = st.text_area(
+        "Message",
+        placeholder="BIHAR AI से कुछ भी पूछें...",
+        height=130,
+        label_visibility="collapsed"
+    )
+
+    uploaded_files = st.file_uploader(
+        "📎 Attach files",
+        type=[
+            "pdf",
+            "png",
+            "jpg",
+            "jpeg",
+            "webp",
+            "mp3",
+            "wav",
+            "m4a",
+            "mp4",
+            "mov",
+            "txt",
+            "csv"
+        ],
+        accept_multiple_files=True
+    )
+
+    send_button = st.form_submit_button(
+        "🚀 Send to BIHAR AI",
+        use_container_width=True
+    )
+
+# =====================================
+# SEND MESSAGE
+# =====================================
+
+if send_button:
 
     if not prompt.strip() and not uploaded_files:
 
@@ -419,7 +466,10 @@ if st.button("🚀 Send to BIHAR AI", use_container_width=True):
 
     else:
 
-        user_text = prompt.strip() or "Uploaded files का विश्लेषण करो।"
+        user_text = prompt.strip()
+
+        if not user_text:
+            user_text = "अपलोड की गई फाइलों का विश्लेषण करो।"
 
         st.session_state.messages.append({
             "role": "user",
@@ -431,11 +481,12 @@ if st.button("🚀 Send to BIHAR AI", use_container_width=True):
             st.markdown(user_text)
 
             for file in uploaded_files:
+
                 st.caption("📎 " + file.name)
 
         with st.chat_message("assistant"):
 
-            with st.spinner("BIHAR AI काम कर रहा है..."):
+            with st.spinner("🤖 BIHAR AI सोच रहा है..."):
 
                 try:
 
@@ -446,7 +497,7 @@ if st.button("🚀 Send to BIHAR AI", use_container_width=True):
 
                     if not answer or not answer.strip():
 
-                        answer = "माफ कीजिए, अभी जवाब नहीं मिल पाया। कृपया दोबारा कोशिश करें।"
+                        answer = "माफ कीजिए, अभी जवाब नहीं मिल पाया।"
 
                     st.markdown(answer)
 
@@ -457,18 +508,11 @@ if st.button("🚀 Send to BIHAR AI", use_container_width=True):
 
                 except Exception as e:
 
-                    st.error("AI Error: " + str(e))
+                    error_message = "AI Error: " + str(e)
 
+                    st.error(error_message)
 
-# =====================================
-# FOOTER
-# =====================================
-
-st.divider()
-
-st.caption(
-    "© 2026 BIHAR AI | Powered by Artificial Intelligence"
-)
+        st.rerun()
 
 # =====================================
 # FOOTER
