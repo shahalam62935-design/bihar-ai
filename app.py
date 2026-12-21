@@ -4,6 +4,7 @@ import time
 import tempfile
 from pathlib import Path
 from google import genai
+from fpdf import FPDF
 
 # =====================================
 # BIHAR AI ASSISTANT 2.0
@@ -459,7 +460,50 @@ def ask_bihar_ai(prompt, files):
 
             except OSError:
                 pass
+# =====================================
+# PDF GENERATOR
+# =====================================
 
+def create_pdf(text):
+
+    font_path = Path(
+        "fonts/NotoSansDevanagari-Regular.ttf"
+    )
+
+    if not font_path.exists():
+        raise FileNotFoundError(
+            "Hindi font नहीं मिला। fonts folder चेक करें।"
+        )
+
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+
+    # Hindi Unicode Font
+    pdf.add_font(
+        "Hindi",
+        fname=str(font_path)
+    )
+
+    pdf.set_font("Hindi", size=20)
+    pdf.cell(
+        0, 15,
+        text="BIHAR AI",
+        align="C"
+    )
+
+    pdf.ln(10)
+
+    pdf.set_font("Hindi", size=12)
+
+    pdf.multi_cell(
+        0,
+        8,
+        text=text
+    )
+
+    return bytes(pdf.output())
+    
 # =====================================
 # CHAT HISTORY
 # =====================================
