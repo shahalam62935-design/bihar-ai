@@ -47,6 +47,39 @@ if "uploaded_files" not in st.session_state:
 # =====================================
 
 st.markdown("""
+/* DARK CHAT INPUT BOX */
+
+[data-testid="stChatInput"] {
+    background-color: #303030 !important;
+    border: 1px solid #555555 !important;
+    border-radius: 18px !important;
+}
+
+[data-testid="stChatInput"] textarea {
+    background-color: #303030 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    font-size: 17px !important;
+}
+
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #AAAAAA !important;
+}
+
+/* DARK TEXT AREA */
+
+.stTextArea textarea {
+    background-color: #303030 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+/* DARK UPLOAD BOX */
+
+[data-testid="stFileUploader"] {
+    background-color: #303030 !important;
+    color: white !important;
+}
 <style>
 
 .stApp {
