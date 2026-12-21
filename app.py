@@ -156,21 +156,80 @@ st.markdown("""
 
 /* BUTTON */
 
-.stButton button,
-.stFormSubmitButton button {
-    background: #FFFFFF !important;
-    color: #111111 !important;
-    border-radius: 25px !important;
-    border: none !important;
-    font-weight: bold !important;
-    padding: 12px !important;
-    transition: 0.2s;
+/* =================================
+   PREMIUM ATTACH FILE DESIGN
+================================= */
+
+[data-testid="stFileUploader"] {
+    background: #252525 !important;
+    border: 1px solid #3B82F6 !important;
+    border-radius: 18px !important;
+    padding: 15px !important;
+    transition: 0.3s ease !important;
 }
 
-.stButton button:hover,
-.stFormSubmitButton button:hover {
-    background: #38BDF8 !important;
-    color: #000000 !important;
+[data-testid="stFileUploader"]:hover {
+    border-color: #38BDF8 !important;
+    box-shadow: 0 0 12px rgba(56,189,248,0.20) !important;
+}
+
+/* BROWSE FILE BUTTON */
+
+[data-testid="stFileUploader"] button {
+    background: #303030 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #38BDF8 !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    padding: 9px 18px !important;
+}
+
+[data-testid="stFileUploader"] button:hover {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+}
+
+/* =================================
+   PREMIUM SEND BUTTON
+================================= */
+
+[data-testid="stFormSubmitButton"] button {
+    background: linear-gradient(
+        135deg,
+        #2563EB,
+        #0EA5E9
+    ) !important;
+
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 15px !important;
+    min-height: 50px !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+
+    box-shadow: 0 4px 15px rgba(37,99,235,0.30) !important;
+
+    transition: all 0.25s ease !important;
+}
+
+[data-testid="stFormSubmitButton"] button p {
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+}
+
+[data-testid="stFormSubmitButton"] button:hover {
+    background: linear-gradient(
+        135deg,
+        #0EA5E9,
+        #38BDF8
+    ) !important;
+
+    box-shadow: 0 0 20px rgba(56,189,248,0.40) !important;
+    transform: translateY(-2px);
+}
+
+[data-testid="stFormSubmitButton"] button:active {
+    transform: scale(0.98);
 }
 
 /* FORM CARD */
