@@ -42,25 +42,122 @@ if "uploaded_files" not in st.session_state:
 # DESIGN
 # =====================================
 
+# =====================================
+# PREMIUM BIHAR AI DESIGN
+# =====================================
+
 st.markdown("""
 <style>
 
 .stApp {
-    background-color: #101827;
-    color: white;
+    background: #212121;
+    color: #FFFFFF;
 }
+
+/* Main Area */
+
+.block-container {
+    max-width: 950px;
+    padding-top: 2rem;
+    padding-bottom: 5rem;
+}
+
+/* Header */
 
 .main-title {
     text-align: center;
-    font-size: 38px;
-    font-weight: bold;
-    color: #38BDF8;
+    font-size: 36px;
+    font-weight: 800;
+    color: #FFFFFF;
 }
 
 .subtitle {
     text-align: center;
-    color: #CBD5E1;
+    color: #BBBBBB;
+    font-size: 15px;
+}
+
+/* All Text */
+
+p, label, span, div {
+    font-family: Arial, sans-serif;
+}
+
+/* Input Box */
+
+.stTextArea textarea {
+    background: #303030 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #555555 !important;
+    border-radius: 15px !important;
+    font-size: 17px !important;
+}
+
+.stTextArea textarea::placeholder {
+    color: #AAAAAA !important;
+}
+
+/* File Upload */
+
+[data-testid="stFileUploader"] {
+    background: #303030;
+    border: 1px solid #555555;
+    border-radius: 15px;
+    padding: 12px;
+    color: white !important;
+}
+
+[data-testid="stFileUploader"] * {
+    color: white !important;
+}
+
+/* Buttons */
+
+.stButton button {
+    background: #FFFFFF;
+    color: #111111;
+    border: none;
+    border-radius: 25px;
     font-size: 16px;
+    font-weight: bold;
+    padding: 12px;
+    width: 100%;
+}
+
+.stButton button:hover {
+    background: #DDDDDD;
+    color: #000000;
+}
+
+/* Chat Messages */
+
+[data-testid="stChatMessage"] {
+    background: #303030;
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 12px;
+}
+
+/* Sidebar */
+
+[data-testid="stSidebar"] {
+    background: #171717;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF;
+}
+
+/* Headings */
+
+h1, h2, h3 {
+    color: #FFFFFF !important;
+}
+
+/* Divider */
+
+hr {
+    border-color: #444444;
 }
 
 </style>
