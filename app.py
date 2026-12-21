@@ -399,39 +399,13 @@ def ask_bihar_ai(prompt, files):
 # SEND BUTTON
 # =====================================
 
-if st.button("🚀 Send to BIHAR AI", use_container_width=True):
-
-    if not prompt.strip() and not uploaded_files:
-
-        st.warning("पहले सवाल लिखें या फाइल अपलोड करें।")
-
-    else:
-
-        user_text = prompt.strip() or "Uploaded files का विश्लेषण करो।"
-
-        st.session_state.messages.append({
-            "role": "user",
-            "content": user_text
-        })
-
-        with st.chat_message("user"):
-            st.markdown(user_text)
-
-            for file in uploaded_files:
-                st.caption("📎 " + file.name)
-
-        with st.chat_message("assistant"):
-
-            with st.spinner("BIHAR AI काम कर रहा है..."):
-
-                try:
-
                     answer = ask_bihar_ai(
                         user_text,
                         uploaded_files or []
-                    ) 
+                    )
+
                     if not answer or not answer.strip():
-    answer = "माफ कीजिए, अभी जवाब नहीं मिल पाया। कृपया दोबारा कोशिश करें।"
+                        answer = "माफ कीजिए, अभी जवाब नहीं मिल पाया। कृपया दोबारा कोशिश करें।"
 
                     st.markdown(answer)
 
@@ -439,11 +413,6 @@ if st.button("🚀 Send to BIHAR AI", use_container_width=True):
                         "role": "assistant",
                         "content": answer
                     })
-
-                except Exception as e:
-
-                    st.error("AI Error: " + str(e))
-
 # =====================================
 # FOOTER
 # =====================================
