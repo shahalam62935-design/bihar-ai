@@ -92,7 +92,37 @@ p, label, span, div {
     border-radius: 15px !important;
     font-size: 17px !important;
 }
+}
 
+/* CHAT BOX DARK DESIGN */
+
+[data-testid="stChatMessage"] {
+    background-color: #252525 !important;
+    border: 1px solid #444444 !important;
+    border-radius: 16px !important;
+    padding: 18px !important;
+    margin-bottom: 18px !important;
+}
+
+/* CHAT TEXT CLEAR */
+
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] span,
+[data-testid="stChatMessage"] li,
+[data-testid="stChatMessage"] strong,
+[data-testid="stChatMessage"] div {
+    color: #FFFFFF !important;
+    font-size: 17px !important;
+    line-height: 1.8 !important;
+}
+
+/* AI HEADINGS */
+
+[data-testid="stChatMessage"] h1,
+[data-testid="stChatMessage"] h2,
+[data-testid="stChatMessage"] h3 {
+    color: #38BDF8 !important;
+}
 .stTextArea textarea::placeholder {
     color: #AAAAAA !important;
 }
