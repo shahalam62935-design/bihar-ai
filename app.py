@@ -1,763 +1,335 @@
-# =====================================================
-#                  BIHAR AI
-#              COMPLETE AI PLATFORM
-# =====================================================
-
-import os
-import re
-import time
-from pathlib import Path
-
 import streamlit as st
-
+import os
+import time
+import tempfile
+from pathlib import Path
 from google import genai
-from google.genai import types
-from fpdf import FPDF
 
-
-# =====================================================
-# 1. PAGE CONFIG
-# =====================================================
+# =====================================
+# BIHAR AI ASSISTANT 1.0
+# =====================================
 
 st.set_page_config(
-    page_title="BIHAR AI",
-    page_icon="📚",
+    page_title="BIHAR AI ASSISTANT",
+    page_icon="🤖",
     layout="wide"
 )
 
+# =====================================
+# GEMINI API
+# =====================================
 
-# =====================================================
-# 2. DESIGN
-# =====================================================
+try:
+    API_KEY = st.secrets["GEMINI_API_KEY"]
+    client = genai.Client(api_key=API_KEY)
+    MODEL = "gemini-2.5-flash"
+
+except Exception:
+    st.error("Gemini API Key नहीं मिली। Streamlit Secrets चेक करें।")
+    st.stop()
+
+# =====================================
+# SESSION
+# =====================================
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+if "uploaded_files" not in st.session_state:
+    st.session_state.uploaded_files = []
+
+# =====================================
+# DESIGN
+# =====================================
 
 st.markdown("""
 <style>
-.main {
-    background-color: #f7f9fc;
+
+.stApp {
+    background-color: #101827;
+    color: white;
 }
 
-h1 {
-    color: #1565c0;
+.main-title {
     text-align: center;
-}
-
-h2, h3 {
-    color: #1565c0;
-}
-
-.stButton button {
-    width: 100%;
-    border-radius: 10px;
+    font-size: 38px;
     font-weight: bold;
+    color: #38BDF8;
 }
+
+.subtitle {
+    text-align: center;
+    color: #CBD5E1;
+    font-size: 16px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
-
-# =====================================================
-# 3. HEADER
-# =====================================================
-
-st.title("📚 BIHAR AI")
+# =====================================
+# HEADER
+# =====================================
 
 st.markdown(
-    "<h4 style='text-align:center;'>"
-    "Your Smart AI Learning Assistant"
-    "</h4>",
+    '<div class="main-title">🤖 BIHAR AI</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="subtitle">Your Personal AI Assistant</div>',
     unsafe_allow_html=True
 )
 
 st.divider()
 
+# =====================================
+# SIDEBAR
+# =====================================
 
-# =====================================================
-# 4. API KEY
-# =====================================================
+with st.sidebar:
 
-def get_api_key():
+    st.title("🤖 BIHAR AI")
 
-    api_key = os.getenv("GEMINI_API_KEY")
+    st.write("Your Smart AI Assistant")
 
-    if not api_key:
-        try:
-            api_key = st.secrets["GEMINI_API_KEY"]
-        except Exception:
-            api_key = None
+    if st.button("➕ New Chat", use_container_width=True):
+        st.session_state.messages = []
+        st.rerun()
 
-    if not api_key:
-        raise RuntimeError(
-            "GEMINI_API_KEY nahi mili. "
-            "Streamlit Secrets check karein."
-        )
+    st.divider()
 
-    return api_key
+    st.subheader("Features")
 
+    st.write("💬 AI Chat")
+    st.write("📄 PDF Analysis")
+    st.write("🖼️ Image Understanding")
+    st.write("🎥 Video Analysis")
+    st.write("🎵 Audio Analysis")
+    st.write("💻 Coding Assistant")
+    st.write("🌐 Language Assistant")
 
-# =====================================================
-# 5. GEMINI CLIENT
-# =====================================================
+# =====================================
+# CHAT HISTORY
+# =====================================
 
-@st.cache_resource
-def get_client():
+for message in st.session_state.messages:
 
-    return genai.Client(
-        api_key=get_api_key()
-    )
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
 
+# =====================================
+# UNIVERSAL FILE UPLOAD
+# =====================================
 
-# =====================================================
-# 6. MODEL DETECTION
-# =====================================================
+st.subheader("📎 Upload Your Files")
 
-@st.cache_data(ttl=3600)
-def get_available_models():
-
-    client = get_client()
-
-    available = []
-
-    for model in client.models.list():
-
-        name = getattr(model, "name", None)
-
-        if not name:
-            continue
-
-        name = name.replace("models/", "")
-
-        supported = getattr(
-            model,
-            "supported_actions",
-            None
-        )
-
-        if supported and "generateContent" not in supported:
-            continue
-
-        if "gemini" not in name.lower():
-            continue
-
-        # Purane unavailable model ko skip karo
-        if name == "gemini-2.5-flash":
-            continue
-
-        available.append(name)
-
-    preferred = "gemini-3.5-flash-lite"
-
-    # Recommended model first
-    available.sort(
-        key=lambda name: (
-            name != preferred,
-            "flash" not in name.lower()
-        )
-    )
-
-    if not available:
-        raise RuntimeError(
-            "Koi available Gemini model nahi mila."
-        )
-
-    return available
-
-
-# =====================================================
-# 7. TEMPORARY ERROR CHECK
-# =====================================================
-
-def is_temporary_error(error):
-
-    message = str(error).lower()
-
-    error_codes = [
-        "429",
-        "500",
-        "502",
-        "503",
-        "504",
-        "timeout",
-        "unavailable",
-        "resource_exhausted",
-        "rate limit"
-    ]
-
-    return any(
-        code in message
-        for code in error_codes
-    )
-
-
-# =====================================================
-# 8. AI RESPONSE ENGINE
-# =====================================================
-
-def generate_ai_response(
-    prompt,
-    max_tokens=5000
-):
-
-    client = get_client()
-
-    models = get_available_models()
-
-    errors = []
-
-    for model in models[:3]:
-
-        try:
-
-            response = client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.4,
-                    max_output_tokens=max_tokens
-                )
-            )
-
-            answer = response.text
-
-            if answer and answer.strip():
-                return answer.strip()
-
-            errors.append(
-                f"{model}: Empty response"
-            )
-
-        except Exception as error:
-
-            errors.append(str(error))
-
-            message = str(error).lower()
-
-            if (
-                is_temporary_error(error)
-                or "404" in message
-                or "not_found" in message
-            ):
-                continue
-
-            raise
-
-    raise RuntimeError(
-        "Gemini abhi jawab nahi de pa raha. "
-        "Model availability aur API access check karein."
-    )
-
-
-# =====================================================
-# 9. NOTES GENERATOR
-# =====================================================
-
-def generate_notes(
-    transcript,
-    language="Hindi",
-    level="Basic to Advanced"
-):
-
-    prompt = f"""
-You are BIHAR AI, an expert educational teacher.
-
-Create detailed study notes.
-
-LANGUAGE:
-{language}
-
-LEVEL:
-{level}
-
-SOURCE CONTENT:
-{transcript}
-
-FOLLOW THIS STRUCTURE:
-
-1. Topic Name
-2. Introduction
-3. Definition
-4. Important Concepts
-5. Detailed Explanation
-6. Examples
-7. Important Points
-8. Advantages and Disadvantages
-9. Exam Important Questions
-10. Short Revision Notes
-11. Practice Questions
-12. Conclusion
-
-RULES:
-
-- Explain in simple language.
-- Use headings and subheadings.
-- Give examples wherever useful.
-- Explain difficult English words in Hindi.
-- Do not invent facts.
-- Make notes useful for students.
-- Keep everything organized.
-
-Prepare complete study notes.
-"""
-
-    return generate_ai_response(
-        prompt,
-        max_tokens=8000
-    )
-
-
-# =====================================================
-# 10. YOUTUBE VIDEO ID
-# =====================================================
-
-def get_video_id(url):
-
-    patterns = [
-        r"(?:youtube\.com/watch\?v=)([a-zA-Z0-9_-]{11})",
-        r"(?:youtu\.be/)([a-zA-Z0-9_-]{11})",
-        r"(?:youtube\.com/embed/)([a-zA-Z0-9_-]{11})",
-        r"(?:youtube\.com/shorts/)([a-zA-Z0-9_-]{11})"
-    ]
-
-    for pattern in patterns:
-
-        match = re.search(pattern, url)
-
-        if match:
-            return match.group(1)
-
-    raise ValueError(
-        "Sahi YouTube video link dalein."
-    )
-
-
-# =====================================================
-# 11. YOUTUBE TRANSCRIPT
-# =====================================================
-
-def fetch_youtube_transcript(url):
-
-    from youtube_transcript_api import (
-        YouTubeTranscriptApi
-    )
-
-    video_id = get_video_id(url)
-
-    api = YouTubeTranscriptApi()
-
-    transcript = api.fetch(
-        video_id,
-        languages=["hi", "en"]
-    )
-
-    text_content = "\n".join(
-        snippet.text
-        for snippet in transcript.snippets
-    )
-
-    if not text_content.strip():
-
-        raise RuntimeError(
-            "Video ka transcript nahi mila."
-        )
-
-    return text_content
-
-
-# =====================================================
-# 12. HINDI PDF GENERATOR
-# =====================================================
-
-def create_pdf(content):
-
-    font_path = (
-        Path(__file__).parent
-        / "NotoSansDevanagari-Regular.ttf"
-    )
-
-    if not font_path.exists():
-
-        raise FileNotFoundError(
-            "NotoSansDevanagari-Regular.ttf file nahi mili."
-        )
-
-    pdf = FPDF()
-
-    pdf.set_auto_page_break(
-        auto=True,
-        margin=15
-    )
-
-    pdf.add_page()
-
-    pdf.add_font(
-        family="Hindi",
-        fname=str(font_path)
-    )
-
-    pdf.set_text_shaping(True)
-
-    pdf.set_font(
-        "Hindi",
-        size=18
-    )
-
-    pdf.multi_cell(
-        w=0,
-        h=12,
-        text="BIHAR AI - STUDY NOTES",
-        align="C"
-    )
-
-    pdf.ln(5)
-
-    pdf.set_font(
-        "Hindi",
-        size=12
-    )
-
-    pdf.multi_cell(
-        w=0,
-        h=8,
-        text=content
-    )
-
-    return bytes(pdf.output())
-
-
-# =====================================================
-# 13. CHATBOT ENGINE
-# =====================================================
-
-def smart_chatbot_reply(question, history):
-
-    conversation = ""
-
-    for chat in history[-6:]:
-
-        role = (
-            "Student"
-            if chat["role"] == "user"
-            else "BIHAR AI"
-        )
-
-        conversation += (
-            f"\n{role}: {chat['content']}\n"
-        )
-
-    prompt = f"""
-You are BIHAR AI, a helpful educational teacher.
-
-RULES:
-
-- Answer in simple Hindi.
-- Explain difficult topics with examples.
-- Give clear and correct answers.
-- Keep answers organized.
-- Avoid unnecessary long explanations.
-- Teach students step by step.
-
-PREVIOUS CONVERSATION:
-
-{conversation}
-
-LATEST QUESTION:
-
-{question}
-
-Answer the latest question.
-"""
-
-    return generate_ai_response(
-        prompt,
-        max_tokens=1500
-    )
-
-
-# =====================================================
-# 14. SESSION STATE
-# =====================================================
-
-if "generated_notes" not in st.session_state:
-    st.session_state.generated_notes = ""
-
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
-
-
-# =====================================================
-# 15. SIDEBAR
-# =====================================================
-
-st.sidebar.title("📚 BIHAR AI")
-
-page = st.sidebar.radio(
-    "Choose Service",
-    [
-        "AI Notes Generator",
-        "YouTube Notes",
-        "AI Chatbot"
-    ]
+uploaded_files = st.file_uploader(
+    "Upload PDF, Image, Audio, Video or Text Files",
+    type=[
+        "pdf", "png", "jpg", "jpeg", "webp",
+        "mp3", "wav", "m4a",
+        "mp4", "mov",
+        "txt", "csv"
+    ],
+    accept_multiple_files=True,
+    help="अपनी फाइल अपलोड करें।"
 )
 
+# =====================================
+# USER INSTRUCTION
+# =====================================
 
-# =====================================================
-# 16. AI NOTES GENERATOR
-# =====================================================
+st.subheader("💬 What should BIHAR AI do?")
 
-if page == "AI Notes Generator":
+prompt = st.text_area(
+    "अपना निर्देश लिखें",
+    placeholder="उदाहरण: इस PDF को पढ़कर 50 महत्वपूर्ण प्रश्न बनाओ...",
+    height=110
+)
 
-    st.header("📝 AI Notes Generator")
+# =====================================
+# AI PROCESSING
+# =====================================
 
-    topic = st.text_area(
-        "Apna topic ya study material likhein",
-        height=220
-    )
+def ask_bihar_ai(prompt, files):
 
-    language = st.selectbox(
-        "Notes Language",
-        [
-            "Hindi",
-            "English",
-            "Hindi + English"
-        ]
-    )
+    contents = []
 
-    level = st.selectbox(
-        "Study Level",
-        [
-            "Basic",
-            "Basic to Advanced",
-            "Advanced",
-            "Exam Preparation"
-        ]
-    )
+    system_prompt = """
+    You are BIHAR AI, an intelligent personal AI assistant.
 
-    if st.button("🚀 Generate Notes"):
+    Rules:
+    1. Understand the user's instructions.
+    2. Answer in the language requested by the user.
+    3. Support Hindi and English.
+    4. Analyze uploaded files carefully.
+    5. Explain difficult topics simply.
+    6. Never invent information from files.
+    7. Help with education, coding, writing,
+       translation and general tasks.
+    """
 
-        if not topic.strip():
+    contents.append(system_prompt)
 
-            st.warning("Pehle topic likhein.")
+    contents.append("USER INSTRUCTION:\n" + prompt)
 
-        else:
+    temp_paths = []
+    remote_files = []
 
-            try:
+    try:
 
-                with st.spinner(
-                    "BIHAR AI notes bana raha hai..."
-                ):
+        for uploaded in files:
 
-                    notes = generate_notes(
-                        topic,
-                        language,
-                        level
-                    )
+            suffix = Path(uploaded.name).suffix
 
-                    st.session_state.generated_notes = notes
+            # Text files
+            if suffix.lower() == ".txt":
 
-                st.success(
-                    "Notes successfully ban gaye!"
+                text_content = uploaded.getvalue().decode(
+                    "utf-8", errors="replace"
                 )
 
-            except Exception as error:
-
-                st.error(f"Error: {error}")
-
-    if st.session_state.generated_notes:
-
-        st.divider()
-
-        st.subheader("📖 Your Study Notes")
-
-        st.markdown(
-            st.session_state.generated_notes
-        )
-
-        st.download_button(
-            "📄 Download TXT",
-            data=st.session_state.generated_notes,
-            file_name="BIHAR_AI_Notes.txt",
-            mime="text/plain"
-        )
-
-        try:
-
-            pdf_data = create_pdf(
-                st.session_state.generated_notes
-            )
-
-            st.download_button(
-                "📕 Download Hindi PDF",
-                data=pdf_data,
-                file_name="BIHAR_AI_Notes.pdf",
-                mime="application/pdf"
-            )
-
-        except Exception as error:
-
-            st.warning(f"PDF Error: {error}")
-
-
-# =====================================================
-# 17. YOUTUBE NOTES
-# =====================================================
-
-elif page == "YouTube Notes":
-
-    st.header("🎥 YouTube Video Notes")
-
-    youtube_url = st.text_input(
-        "YouTube Video Link"
-    )
-
-    if st.button("Generate YouTube Notes"):
-
-        if not youtube_url.strip():
-
-            st.warning("YouTube link dalein.")
-
-        else:
-
-            try:
-
-                with st.spinner(
-                    "Transcript nikala ja raha hai..."
-                ):
-
-                    transcript = fetch_youtube_transcript(
-                        youtube_url
-                    )
-
-                with st.spinner(
-                    "Notes banaye ja rahe hain..."
-                ):
-
-                    notes = generate_notes(
-                        transcript,
-                        "Hindi",
-                        "Basic to Advanced"
-                    )
-
-                    st.session_state.generated_notes = notes
-
-                st.success(
-                    "YouTube Notes ready hain!"
+                contents.append(
+                    f"FILE: {uploaded.name}\n{text_content}"
                 )
 
-            except Exception as error:
+            # CSV files
+            elif suffix.lower() == ".csv":
 
-                st.error(f"Error: {error}")
+                import pandas as pd
+                import io
 
-    if st.session_state.generated_notes:
+                df = pd.read_csv(
+                    io.BytesIO(uploaded.getvalue())
+                )
 
-        st.divider()
+                contents.append(
+                    f"FILE: {uploaded.name}\n{df.to_string()}"
+                )
 
-        st.subheader("📖 YouTube Study Notes")
+            # PDF, Image, Audio, Video
+            else:
 
-        st.markdown(
-            st.session_state.generated_notes
+                with tempfile.NamedTemporaryFile(
+                    delete=False,
+                    suffix=suffix
+                ) as temp:
+
+                    temp.write(uploaded.getvalue())
+                    temp_path = temp.name
+
+                temp_paths.append(temp_path)
+
+                remote_file = client.files.upload(
+                    file=temp_path
+                )
+
+                remote_files.append(remote_file)
+
+                # Wait for processing when required
+                while (
+                    remote_file.state
+                    and remote_file.state.name == "PROCESSING"
+                ):
+
+                    time.sleep(3)
+
+                    remote_file = client.files.get(
+                        name=remote_file.name
+                    )
+
+                if (
+                    remote_file.state
+                    and remote_file.state.name == "FAILED"
+                ):
+                    raise Exception(
+                        f"{uploaded.name} प्रोसेस नहीं हो सकी।"
+                    )
+
+                contents.append(remote_file)
+
+                contents.append(
+                    f"Uploaded filename: {uploaded.name}"
+                )
+
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=contents
         )
 
-        st.download_button(
-            "📄 Download TXT",
-            data=st.session_state.generated_notes,
-            file_name="YouTube_Notes.txt",
-            mime="text/plain"
-        )
+        return response.text or "AI से कोई टेक्स्ट जवाब नहीं मिला।"
 
-        try:
+    finally:
 
-            pdf_data = create_pdf(
-                st.session_state.generated_notes
-            )
+        for remote_file in remote_files:
 
-            st.download_button(
-                "📕 Download PDF",
-                data=pdf_data,
-                file_name="YouTube_Notes.pdf",
-                mime="application/pdf"
-            )
+            try:
+                client.files.delete(
+                    name=remote_file.name
+                )
+            except Exception:
+                pass
 
-        except Exception as error:
+        for path in temp_paths:
 
-            st.warning(f"PDF Error: {error}")
+            try:
+                os.remove(path)
+            except OSError:
+                pass
 
+# =====================================
+# SEND BUTTON
+# =====================================
 
-# =====================================================
-# 18. AI CHATBOT
-# =====================================================
+if st.button("🚀 Send to BIHAR AI", use_container_width=True):
 
-elif page == "AI Chatbot":
+    if not prompt.strip() and not uploaded_files:
 
-    st.header("🤖 BIHAR AI Chatbot")
+        st.warning("पहले सवाल लिखें या फाइल अपलोड करें।")
 
-    st.write(
-        "Apna sawal poochhein. BIHAR AI aapki madad karega."
-    )
+    else:
 
-    for message in st.session_state.chat_history:
+        user_text = prompt.strip() or "Uploaded files का विश्लेषण करो।"
 
-        with st.chat_message(message["role"]):
-
-            st.markdown(message["content"])
-
-    question = st.chat_input(
-        "Yahan apna sawal likhein..."
-    )
-
-    if question:
-
-        st.session_state.chat_history.append({
+        st.session_state.messages.append({
             "role": "user",
-            "content": question
+            "content": user_text
         })
 
         with st.chat_message("user"):
-            st.markdown(question)
+            st.markdown(user_text)
+
+            for file in uploaded_files:
+                st.caption("📎 " + file.name)
 
         with st.chat_message("assistant"):
 
-            try:
+            with st.spinner("BIHAR AI काम कर रहा है..."):
 
-                with st.spinner(
-                    "BIHAR AI jawab taiyar kar raha hai..."
-                ):
+                try:
 
-                    answer = smart_chatbot_reply(
-                        question,
-                        st.session_state.chat_history[:-1]
+                    answer = ask_bihar_ai(
+                        user_text,
+                        uploaded_files or []
                     )
 
-                st.markdown(answer)
+                    st.markdown(answer)
 
-                st.session_state.chat_history.append({
-                    "role": "assistant",
-                    "content": answer
-                })
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "content": answer
+                    })
 
-            except Exception as error:
+                except Exception as e:
 
-                st.error(
-                    f"Chatbot Error: {error}"
-                )
+                    st.error("AI Error: " + str(e))
 
-    if st.button("🗑️ Clear Chat"):
-
-        st.session_state.chat_history = []
-
-        st.rerun()
-
-
-# =====================================================
-# 19. FOOTER
-# =====================================================
+# =====================================
+# FOOTER
+# =====================================
 
 st.divider()
 
-st.markdown(
-    """
-    <div style='text-align:center;'>
-        <h4>🚀 BIHAR AI</h4>
-        <p>Your Smart AI Learning Assistant</p>
-        <p>Made with Python and Streamlit</p>
-    </div>
-    """,
-    unsafe_allow_html=True
+st.caption(
+    "© 2026 BIHAR AI | Powered by Artificial Intelligence"
 )
