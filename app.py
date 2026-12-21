@@ -22,7 +22,7 @@ st.set_page_config(
 try:
     API_KEY = st.secrets["GEMINI_API_KEY"]
     client = genai.Client(api_key=API_KEY)
-    MODEL = "gemini-2.5-flash"
+    MODEL = "gemini-3.5-flash-lite"
 
 except Exception:
     st.error("Gemini API Key नहीं मिली। Streamlit Secrets चेक करें।")
