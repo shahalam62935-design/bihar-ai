@@ -85,15 +85,6 @@ p, label, span, div {
 
 /* Input Box */
 
-.stTextArea textarea {
-    background: #303030 !important;
-    color: #FFFFFF !important;
-    border: 1px solid #555555 !important;
-    border-radius: 15px !important;
-    font-size: 17px !important;
-}
-}
-
 /* CHAT BOX DARK DESIGN */
 
 [data-testid="stChatMessage"] {
@@ -438,7 +429,9 @@ if st.button("🚀 Send to BIHAR AI", use_container_width=True):
                     answer = ask_bihar_ai(
                         user_text,
                         uploaded_files or []
-                    )
+                    ) 
+                    if not answer or not answer.strip():
+    answer = "माफ कीजिए, अभी जवाब नहीं मिल पाया। कृपया दोबारा कोशिश करें।"
 
                     st.markdown(answer)
 
