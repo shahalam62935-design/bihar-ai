@@ -258,25 +258,25 @@ hr {
     border-color: #444444 !important;
 }
 
-/* CAPTION */
+/* FORCE PDF BUTTON DESIGN */
 
-.stCaption {
-    color: #AAAAAA !important;
-}
-/* PDF DOWNLOAD BUTTON */
-
-div[data-testid="stDownloadButton"] button {
-    background: linear-gradient(90deg, #1565FF, #00A8E8) !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 10px !important;
-    font-weight: bold !important;
-    min-height: 45px !important;
+[data-testid="stDownloadButton"] button,
+[data-testid="stDownloadButton"] button[kind] {
+    background-color: #1565FF !important;
+    background-image: linear-gradient(90deg, #1565FF, #00A8E8) !important;
+    color: white !important;
+    border: 2px solid #38BDF8 !important;
+    border-radius: 12px !important;
+    min-height: 48px !important;
+    width: 100% !important;
+    opacity: 1 !important;
 }
 
-div[data-testid="stDownloadButton"] button p {
-    color: #FFFFFF !important;
-} 
+[data-testid="stDownloadButton"] button p,
+[data-testid="stDownloadButton"] button span {
+    color: white !important;
+    font-weight: 800 !important;
+}
 
 </style>
 """, unsafe_allow_html=True)
