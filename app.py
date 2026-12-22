@@ -7,14 +7,17 @@ from google import genai
 from fpdf import FPDF
 
 # =====================================
-# BIHAR AI ASSISTANT 2.0
+# BIHAR AI ASSISTANT 3.0
 # =====================================
 
 st.set_page_config(
-    page_title="BIHAR AI ASSISTANT",
+    page_title="BIHAR AI",
     page_icon="🤖",
     layout="wide"
 )
+
+BASE_DIR = Path(__file__).resolve().parent
+FONT_PATH = BASE_DIR / "fonts" / "NotoSansDevanagari-Regular.ttf"
 
 # =====================================
 # GEMINI API
@@ -25,8 +28,8 @@ try:
     client = genai.Client(api_key=API_KEY)
     MODEL = "gemini-3.5-flash-lite"
 
-except Exception:
-    st.error("Gemini API Key नहीं मिली। Streamlit Secrets चेक करें।")
+except Exception as e:
+    st.error("Gemini API Error: " + str(e))
     st.stop()
 
 # =====================================
@@ -43,14 +46,10 @@ if "messages" not in st.session_state:
 st.markdown("""
 <style>
 
-/* MAIN BACKGROUND */
-
 .stApp {
     background: #212121 !important;
-    color: #FFFFFF !important;
+    color: white !important;
 }
-
-/* MAIN WIDTH */
 
 .block-container {
     max-width: 900px;
@@ -58,224 +57,108 @@ st.markdown("""
     padding-bottom: 4rem;
 }
 
-/* HEADER */
-
 .main-title {
     text-align: center;
     font-size: 38px;
     font-weight: 800;
-    color: #FFFFFF;
-    letter-spacing: 1px;
+    color: white;
 }
 
 .subtitle {
     text-align: center;
     color: #AAAAAA;
-    font-size: 15px;
 }
-
-/* TEXT */
 
 .stApp p,
 .stApp label,
 .stApp h1,
 .stApp h2,
 .stApp h3 {
-    color: #FFFFFF !important;
+    color: white !important;
 }
-
-/* MESSAGE BOX */
 
 [data-testid="stTextArea"] textarea {
     background: #303030 !important;
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-    border: 1px solid #555555 !important;
-    border-radius: 18px !important;
-    padding: 16px !important;
-    font-size: 17px !important;
-    caret-color: #FFFFFF !important;
+    color: white !important;
+    -webkit-text-fill-color: white !important;
+    border: 1px solid #555 !important;
+    border-radius: 15px !important;
 }
-
-[data-testid="stTextArea"] textarea:focus {
-    border: 1px solid #38BDF8 !important;
-    box-shadow: 0 0 0 1px #38BDF8 !important;
-}
-
-[data-testid="stTextArea"] textarea::placeholder {
-    color: #AAAAAA !important;
-    -webkit-text-fill-color: #AAAAAA !important;
-}
-
-/* FILE UPLOADER */
-
-[data-testid="stFileUploader"] {
-    background: #303030 !important;
-    border: 1px solid #555555 !important;
-    border-radius: 16px !important;
-    padding: 14px !important;
-}
-
-[data-testid="stFileUploader"] * {
-    color: #FFFFFF !important;
-}
-
-/* CHAT BOX */
-
-[data-testid="stChatMessage"] {
-    background: #303030 !important;
-    border: 1px solid #444444 !important;
-    border-radius: 18px !important;
-    padding: 18px !important;
-    margin-bottom: 15px !important;
-}
-
-/* CHAT TEXT */
-
-[data-testid="stChatMessage"] p,
-[data-testid="stChatMessage"] li {
-    color: #FFFFFF !important;
-    font-size: 16px !important;
-    line-height: 1.8 !important;
-}
-
-/* CHAT HEADINGS */
-
-[data-testid="stChatMessage"] h1,
-[data-testid="stChatMessage"] h2,
-[data-testid="stChatMessage"] h3 {
-    color: #38BDF8 !important;
-}
-
-/* CODE */
-
-[data-testid="stChatMessage"] pre {
-    background: #111827 !important;
-    border-radius: 12px !important;
-    padding: 15px !important;
-}
-
-/* BUTTON */
-
-/* =================================
-   PREMIUM ATTACH FILE DESIGN
-================================= */
 
 [data-testid="stFileUploader"] {
     background: #252525 !important;
     border: 1px solid #3B82F6 !important;
+    border-radius: 15px !important;
+    padding: 12px !important;
+}
+
+[data-testid="stFileUploader"] * {
+    color: white !important;
+}
+
+[data-testid="stChatMessage"] {
+    background: #303030 !important;
+    border: 1px solid #444 !important;
+    border-radius: 16px !important;
+    padding: 16px !important;
+}
+
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li {
+    color: white !important;
+    line-height: 1.8 !important;
+}
+
+[data-testid="stForm"] {
+    background: #262626 !important;
+    border: 1px solid #444 !important;
     border-radius: 18px !important;
     padding: 15px !important;
-    transition: 0.3s ease !important;
 }
-
-[data-testid="stFileUploader"]:hover {
-    border-color: #38BDF8 !important;
-    box-shadow: 0 0 12px rgba(56,189,248,0.20) !important;
-}
-
-/* BROWSE FILE BUTTON */
-
-[data-testid="stFileUploader"] button {
-    background: #303030 !important;
-    color: #FFFFFF !important;
-    border: 1px solid #38BDF8 !important;
-    border-radius: 12px !important;
-    font-weight: 700 !important;
-    padding: 9px 18px !important;
-}
-
-[data-testid="stFileUploader"] button:hover {
-    background: #2563EB !important;
-    color: #FFFFFF !important;
-}
-
-/* =================================
-   PREMIUM SEND BUTTON
-================================= */
 
 [data-testid="stFormSubmitButton"] button {
     background: linear-gradient(
-        135deg,
+        90deg,
         #2563EB,
         #0EA5E9
     ) !important;
 
-    color: #FFFFFF !important;
+    color: white !important;
     border: none !important;
-    border-radius: 15px !important;
-    min-height: 50px !important;
-    font-size: 17px !important;
-    font-weight: 800 !important;
-
-    box-shadow: 0 4px 15px rgba(37,99,235,0.30) !important;
-
-    transition: all 0.25s ease !important;
+    border-radius: 12px !important;
+    min-height: 48px !important;
+    font-weight: bold !important;
 }
 
-[data-testid="stFormSubmitButton"] button p {
-    color: #FFFFFF !important;
-    font-weight: 800 !important;
-}
-
-[data-testid="stFormSubmitButton"] button:hover {
+[data-testid="stDownloadButton"] button {
     background: linear-gradient(
-        135deg,
-        #0EA5E9,
-        #38BDF8
+        90deg,
+        #1565FF,
+        #00A8E8
     ) !important;
 
-    box-shadow: 0 0 20px rgba(56,189,248,0.40) !important;
-    transform: translateY(-2px);
+    color: white !important;
+    border: 2px solid #38BDF8 !important;
+    border-radius: 12px !important;
+    min-height: 48px !important;
+    width: 100% !important;
 }
 
-[data-testid="stFormSubmitButton"] button:active {
-    transform: scale(0.98);
+[data-testid="stDownloadButton"] button p {
+    color: white !important;
+    font-weight: bold !important;
 }
-
-/* FORM CARD */
-
-[data-testid="stForm"] {
-    background: #262626 !important;
-    border: 1px solid #444444 !important;
-    border-radius: 22px !important;
-    padding: 18px !important;
-}
-
-/* SIDEBAR */
 
 [data-testid="stSidebar"] {
     background: #171717 !important;
 }
 
 [data-testid="stSidebar"] * {
-    color: #FFFFFF !important;
+    color: white !important;
 }
-
-/* DIVIDER */
 
 hr {
-    border-color: #444444 !important;
-}
-
-/* FORCE PDF BUTTON DESIGN */
-
-[data-testid="stDownloadButton"] button,
-[data-testid="stDownloadButton"] button[kind] {
-    background-color: #1565FF !important;
-    background-image: linear-gradient(90deg, #1565FF, #00A8E8) !important;
-    color: white !important;
-    border: 2px solid #38BDF8 !important;
-    border-radius: 12px !important;
-    min-height: 48px !important;
-    width: 100% !important;
-    opacity: 1 !important;
-}
-
-[data-testid="stDownloadButton"] button p,
-[data-testid="stDownloadButton"] button span {
-    color: white !important;
-    font-weight: 800 !important;
+    border-color: #444 !important;
 }
 
 </style>
@@ -304,11 +187,9 @@ st.divider()
 with st.sidebar:
 
     st.title("🤖 BIHAR AI")
-
     st.caption("Your Smart AI Assistant")
 
     if st.button("➕ New Chat", use_container_width=True):
-
         st.session_state.messages = []
         st.rerun()
 
@@ -326,10 +207,10 @@ with st.sidebar:
 
     st.divider()
 
-    st.caption("BIHAR AI Version 2.0")
+    st.caption("BIHAR AI Version 3.0")
 
 # =====================================
-# AI PROCESSING FUNCTION
+# AI FUNCTION
 # =====================================
 
 def ask_bihar_ai(prompt, files):
@@ -337,25 +218,20 @@ def ask_bihar_ai(prompt, files):
     contents = []
 
     system_prompt = """
-    You are BIHAR AI, an intelligent personal AI assistant.
+    You are BIHAR AI, an intelligent AI assistant.
 
     Rules:
-
-    1. Understand the user's instructions.
-    2. Answer in the language requested by the user.
-    3. Support Hindi and English.
+    1. Support Hindi and English.
+    2. Understand user instructions.
+    3. Explain difficult topics simply.
     4. Analyze uploaded files carefully.
-    5. Explain difficult topics simply.
-    6. Never invent information from files.
-    7. Help with education, coding, writing,
-       translation and general tasks.
-    8. Use headings and bullet points when useful.
-    9. Give clear and well-organized answers.
+    5. Never invent information from files.
+    6. Help with education, coding and writing.
+    7. Give clear and organized answers.
     """
 
     contents.append(system_prompt)
-
-    contents.append("USER INSTRUCTION:\n" + prompt)
+    contents.append("USER QUESTION:\n" + prompt)
 
     temp_paths = []
     remote_files = []
@@ -365,8 +241,6 @@ def ask_bihar_ai(prompt, files):
         for uploaded in files:
 
             suffix = Path(uploaded.name).suffix.lower()
-
-            # TEXT FILE
 
             if suffix == ".txt":
 
@@ -378,8 +252,6 @@ def ask_bihar_ai(prompt, files):
                 contents.append(
                     f"FILE: {uploaded.name}\n{text_content}"
                 )
-
-            # CSV FILE
 
             elif suffix == ".csv":
 
@@ -393,8 +265,6 @@ def ask_bihar_ai(prompt, files):
                 contents.append(
                     f"FILE: {uploaded.name}\n{df.to_string()}"
                 )
-
-            # PDF, IMAGE, AUDIO, VIDEO
 
             else:
 
@@ -414,8 +284,6 @@ def ask_bihar_ai(prompt, files):
 
                 remote_files.append(remote_file)
 
-                # WAIT FOR PROCESSING
-
                 while (
                     remote_file.state
                     and remote_file.state.name == "PROCESSING"
@@ -433,16 +301,10 @@ def ask_bihar_ai(prompt, files):
                 ):
 
                     raise Exception(
-                        f"{uploaded.name} प्रोसेस नहीं हो सकी।"
+                        uploaded.name + " प्रोसेस नहीं हो सकी।"
                     )
 
                 contents.append(remote_file)
-
-                contents.append(
-                    f"Uploaded filename: {uploaded.name}"
-                )
-
-        # GEMINI RESPONSE
 
         response = client.models.generate_content(
             model=MODEL,
@@ -453,73 +315,80 @@ def ask_bihar_ai(prompt, files):
 
     finally:
 
-        # DELETE TEMPORARY GEMINI FILES
-
         for remote_file in remote_files:
 
             try:
                 client.files.delete(
                     name=remote_file.name
                 )
-
             except Exception:
                 pass
-
-        # DELETE LOCAL TEMP FILES
 
         for path in temp_paths:
 
             try:
                 os.remove(path)
-
             except OSError:
                 pass
+
 # =====================================
 # PDF GENERATOR
 # =====================================
 
 def create_pdf(text):
 
-    font_path = Path(
-        "fonts/NotoSansDevanagari-Regular.ttf"
-    )
+    if not FONT_PATH.exists():
 
-    if not font_path.exists():
         raise FileNotFoundError(
-            "Hindi font नहीं मिला। fonts folder चेक करें।"
+            "Hindi font नहीं मिली। "
+            "fonts folder चेक करें।"
         )
 
     pdf = FPDF()
-    pdf.set_auto_page_break(auto=True, margin=15)
-    pdf.add_page()
 
-    # Hindi Unicode Font
-    pdf.add_font(
-        "Hindi",
-        fname=str(font_path)
+    pdf.set_auto_page_break(
+        auto=True,
+        margin=15
     )
 
-    pdf.set_font("Hindi", size=20)
+    pdf.add_page()
+
+    pdf.add_font(
+        "Hindi",
+        fname=str(FONT_PATH)
+    )
+
+    pdf.set_title("BIHAR AI Answer")
+
+    pdf.set_font(
+        "Hindi",
+        size=20
+    )
+
     pdf.cell(
-        0, 15,
+        w=0,
+        h=15,
         text="BIHAR AI",
         align="C"
     )
 
-    pdf.ln(10)
+    pdf.ln(15)
 
-    pdf.set_font("Hindi", size=12)
+    pdf.set_font(
+        "Hindi",
+        size=12
+    )
 
     pdf.multi_cell(
-        0,
-        8,
-        text=text
+        w=0,
+        h=8,
+        text=str(text)
     )
 
     return bytes(pdf.output())
-    
+
 # =====================================
-# CHAT HISTORY + PDF DOWNLOAD
+# CHAT HISTORY + PDF BUTTON
 # =====================================
 
 for index, message in enumerate(
@@ -543,24 +412,24 @@ for index, message in enumerate(
                     data=pdf_data,
                     file_name=f"BIHAR_AI_Answer_{index}.pdf",
                     mime="application/pdf",
-                    key=f"download_pdf_{index}",
+                    key=f"pdf_download_{index}",
                     use_container_width=True
                 )
 
             except Exception as e:
 
-                st.warning(
-                    "PDF बनाने में समस्या: " + str(e)
+                st.error(
+                    "PDF Error: " + str(e)
                 )
 
 # =====================================
-# SMART MESSAGE BOX
+# MESSAGE BOX
 # =====================================
 
 st.markdown("### 💬 Ask BIHAR AI")
 
 st.caption(
-    "अपना सवाल लिखें या फाइल अपलोड करके BIHAR AI को निर्देश दें।"
+    "अपना सवाल लिखें या फाइल अपलोड करें।"
 )
 
 with st.form("bihar_ai_message_form"):
@@ -573,20 +442,11 @@ with st.form("bihar_ai_message_form"):
     )
 
     uploaded_files = st.file_uploader(
-        "📎 Attach files",
+        "📎 Attach Files",
         type=[
-            "pdf",
-            "png",
-            "jpg",
-            "jpeg",
-            "webp",
-            "mp3",
-            "wav",
-            "m4a",
-            "mp4",
-            "mov",
-            "txt",
-            "csv"
+            "pdf", "png", "jpg", "jpeg",
+            "webp", "mp3", "wav", "m4a",
+            "mp4", "mov", "txt", "csv"
         ],
         accept_multiple_files=True
     )
@@ -604,7 +464,9 @@ if send_button:
 
     if not prompt.strip() and not uploaded_files:
 
-        st.warning("पहले सवाल लिखें या फाइल अपलोड करें।")
+        st.warning(
+            "पहले सवाल लिखें या फाइल अपलोड करें।"
+        )
 
     else:
 
@@ -619,11 +481,9 @@ if send_button:
         })
 
         with st.chat_message("user"):
-
             st.markdown(user_text)
 
             for file in uploaded_files:
-
                 st.caption("📎 " + file.name)
 
         with st.chat_message("assistant"):
@@ -638,8 +498,7 @@ if send_button:
                     )
 
                     if not answer or not answer.strip():
-
-                        answer = "माफ कीजिए, अभी जवाब नहीं मिल पाया।"
+                        answer = "माफ कीजिए, जवाब नहीं मिल पाया।"
 
                     st.markdown(answer)
 
@@ -650,9 +509,9 @@ if send_button:
 
                 except Exception as e:
 
-                    error_message = "AI Error: " + str(e)
-
-                    st.error(error_message)
+                    st.error(
+                        "AI Error: " + str(e)
+                    )
 
         st.rerun()
 
