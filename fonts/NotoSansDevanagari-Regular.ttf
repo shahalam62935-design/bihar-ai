@@ -1,0 +1,7 @@
+bihar-ai/
+│
+├── app.py
+├── requirements.txt
+│
+└── fonts/
+    └── NotoSansDevanagari-Regular.ttf
