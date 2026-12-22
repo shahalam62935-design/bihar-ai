@@ -263,6 +263,20 @@ hr {
 .stCaption {
     color: #AAAAAA !important;
 }
+/* PDF DOWNLOAD BUTTON */
+
+div[data-testid="stDownloadButton"] button {
+    background: linear-gradient(90deg, #1565FF, #00A8E8) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: bold !important;
+    min-height: 45px !important;
+}
+
+div[data-testid="stDownloadButton"] button p {
+    color: #FFFFFF !important;
+} 
 
 </style>
 """, unsafe_allow_html=True)
