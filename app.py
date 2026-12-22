@@ -505,14 +505,39 @@ def create_pdf(text):
     return bytes(pdf.output())
     
 # =====================================
-# CHAT HISTORY
+# CHAT HISTORY + PDF DOWNLOAD
 # =====================================
 
-for message in st.session_state.messages:
+for index, message in enumerate(
+    st.session_state.messages
+):
 
     with st.chat_message(message["role"]):
 
         st.markdown(message["content"])
+
+        if message["role"] == "assistant":
+
+            try:
+
+                pdf_data = create_pdf(
+                    message["content"]
+                )
+
+                st.download_button(
+                    label="📥 Download PDF",
+                    data=pdf_data,
+                    file_name=f"BIHAR_AI_Answer_{index}.pdf",
+                    mime="application/pdf",
+                    key=f"download_pdf_{index}",
+                    use_container_width=True
+                )
+
+            except Exception as e:
+
+                st.warning(
+                    "PDF बनाने में समस्या: " + str(e)
+                )
 
 # =====================================
 # SMART MESSAGE BOX
