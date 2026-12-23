@@ -1,4 +1,5 @@
 streamlit
 google-genai
-pandas
 fpdf2
+uharfbuzz
+pandas
