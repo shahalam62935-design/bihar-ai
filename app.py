@@ -46,6 +46,20 @@ if "messages" not in st.session_state:
 st.markdown("""
 <style>
 
+/* ERROR MESSAGE DARK BACKGROUND */
+
+[data-testid="stAlert"] {
+    background: #171717 !important;
+    border: 1px solid #444444 !important;
+}
+
+[data-testid="stAlert"] div,
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span {
+    background: transparent !important;
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
 /* AI ANSWER DARK BOX */
 
 [data-testid="stChatMessage"] {
