@@ -493,13 +493,17 @@ st.caption(
     "अपना सवाल लिखें या फाइल अपलोड करें।"
 )
 
-with st.form("bihar_ai_message_form"):
+if "message_input" not in st.session_state:
+    st.session_state.message_input = ""
+
+with st.form("bihar_ai_message_form", clear_on_submit=True):
 
     prompt = st.text_area(
         "Message",
         placeholder="BIHAR AI से कुछ भी पूछें...",
         height=130,
-        label_visibility="collapsed"
+        label_visibility="collapsed",
+        key="message_input"
     )
 
     uploaded_files = st.file_uploader(
