@@ -371,6 +371,13 @@ def ask_bihar_ai(prompt, files):
             except OSError:
                 pass
 
+BASE_DIR = Path(__file__).resolve().parent
+
+FONT_PATH = (
+    BASE_DIR
+    / "fonts"
+    / "NotoSansDevanagari-Regular.ttf"
+)
 # =====================================
 # PDF GENERATOR
 # =====================================
