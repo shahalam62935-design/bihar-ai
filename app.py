@@ -46,6 +46,33 @@ if "messages" not in st.session_state:
 st.markdown("""
 <style>
 
+/* ATTACH FILE DARK DESIGN */
+
+[data-testid="stFileUploader"] {
+    background: #303030 !important;
+    border: 1px solid #444 !important;
+    border-radius: 14px !important;
+    padding: 12px !important;
+}
+
+[data-testid="stFileUploader"] section {
+    background: #303030 !important;
+    border: none !important;
+}
+
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] small,
+[data-testid="stFileUploader"] span,
+[data-testid="stFileUploader"] p {
+    color: #ffffff !important;
+}
+
+[data-testid="stFileUploader"] button {
+    background: #444444 !important;
+    color: #ffffff !important;
+    border: 1px solid #666 !important;
+    border-radius: 8px !important;
+}
 .stApp {
     background: #212121 !important;
     color: white !important;
