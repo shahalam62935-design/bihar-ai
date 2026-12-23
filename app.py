@@ -46,6 +46,19 @@ if "messages" not in st.session_state:
 st.markdown("""
 <style>
 
+/* AI ANSWER DARK BOX */
+
+[data-testid="stChatMessage"] {
+    background-color: #212121 !important;
+    border: 1px solid #383838 !important;
+    border-radius: 14px !important;
+    padding: 15px !important;
+}
+
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li {
+    color: #ffffff !important;
+}
 /* ATTACH FILE DARK DESIGN */
 
 [data-testid="stFileUploader"] {
