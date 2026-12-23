@@ -133,6 +133,42 @@ RESPONSE RULES:
 st.markdown("""
 <style>
 
+/* ATTACH FILE BOX DARK */
+
+[data-testid="stFileUploader"] {
+    background: #252525 !important;
+    border: 1px solid #444444 !important;
+    border-radius: 14px !important;
+}
+
+[data-testid="stFileUploader"] section,
+[data-testid="stFileUploader"] section > div {
+    background: #252525 !important;
+}
+
+[data-testid="stFileUploader"] button {
+    background: #303030 !important;
+    color: white !important;
+    border: 1px solid #555555 !important;
+}
+
+/* NEW CHAT BUTTON DARK */
+
+[data-testid="stSidebar"] button {
+    background: #252525 !important;
+    color: white !important;
+    border: 1px solid #444444 !important;
+    border-radius: 10px !important;
+}
+
+[data-testid="stSidebar"] button:hover {
+    background: #383838 !important;
+    border-color: #666666 !important;
+}
+
+[data-testid="stSidebar"] button p {
+    color: white !important;
+}
 .stApp {
     background: #212121 !important;
     color: white !important;
