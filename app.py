@@ -523,6 +523,19 @@ with st.form("bihar_ai_message_form"):
 
 if send_button:
 
+    if "user_prompt" not in st.session_state:
+    st.session_state.user_prompt = ""
+
+user_text = st.text_input(
+    "अपना सवाल लिखें",
+    key="user_prompt"
+)
+
+if st.button("Send"):
+    if user_text.strip():
+        prompt = user_text.strip()
+        st.session_state.user_prompt = ""
+        st.rerun()
     if not prompt.strip() and not uploaded_files:
 
         st.warning(
