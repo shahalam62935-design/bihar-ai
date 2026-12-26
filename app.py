@@ -52,10 +52,7 @@ try:
 
 except Exception as e:
 
-    st.error(
-        f"Gemini API Error: {e}"
-    )
-
+    st.error(f"Gemini API Error: {e}")
     st.stop()
 
 
@@ -95,8 +92,7 @@ RULES:
 12. Help with education and coding.
 13. Give useful and complete answers.
 14. Mention uncertainty when information is unclear.
-15. For web search questions, use search results
-    when Google Search is enabled.
+15. Answer questions about uploaded files carefully.
 """
 
 
@@ -144,8 +140,6 @@ st.markdown("""
     line-height: 1.8 !important;
 }
 
-/* SIDEBAR */
-
 [data-testid="stSidebar"] {
     background: #171717 !important;
 }
@@ -160,8 +154,6 @@ st.markdown("""
     border-radius: 10px !important;
 }
 
-/* CHAT */
-
 [data-testid="stChatMessage"] {
     background: #262626 !important;
     border: 1px solid #3A3A3A !important;
@@ -169,8 +161,6 @@ st.markdown("""
     padding: 16px !important;
     margin-bottom: 14px !important;
 }
-
-/* CODE */
 
 [data-testid="stChatMessage"] pre {
     background: #111111 !important;
@@ -182,8 +172,6 @@ st.markdown("""
     color: #8BE9FD !important;
 }
 
-/* INPUT */
-
 [data-testid="stTextArea"] textarea {
     background: #303030 !important;
     color: white !important;
@@ -191,8 +179,6 @@ st.markdown("""
     border: 1px solid #555 !important;
     border-radius: 14px !important;
 }
-
-/* FILE UPLOAD */
 
 [data-testid="stFileUploader"] {
     background: #252525 !important;
@@ -209,8 +195,6 @@ st.markdown("""
     color: white !important;
 }
 
-/* FORM */
-
 [data-testid="stForm"] {
     background: #262626 !important;
     border: 1px solid #444 !important;
@@ -218,16 +202,12 @@ st.markdown("""
     padding: 15px !important;
 }
 
-/* BUTTON */
-
 .stButton button {
     background: #303030 !important;
     color: white !important;
     border: 1px solid #555 !important;
     border-radius: 10px !important;
 }
-
-/* SEND */
 
 [data-testid="stFormSubmitButton"] button {
     background: linear-gradient(
@@ -243,8 +223,6 @@ st.markdown("""
     font-weight: bold !important;
 }
 
-/* DOWNLOAD */
-
 [data-testid="stDownloadButton"] button {
     background: linear-gradient(
         90deg,
@@ -257,8 +235,6 @@ st.markdown("""
     border-radius: 12px !important;
     width: 100% !important;
 }
-
-/* DIVIDER */
 
 hr {
     border-color: #444 !important;
@@ -297,21 +273,14 @@ with st.sidebar:
 
     st.caption("Advanced AI Assistant")
 
-    if st.button(
-        "➕ New Chat",
-        use_container_width=True
-    ):
+    if st.button("➕ New Chat", use_container_width=True):
 
         st.session_state.messages = []
-
         st.session_state.chat_count += 1
 
         st.rerun()
 
-    if st.button(
-        "🗑️ Clear Chat",
-        use_container_width=True
-    ):
+    if st.button("🗑️ Clear Chat", use_container_width=True):
 
         st.session_state.messages = []
 
@@ -386,26 +355,27 @@ def analyze_table_file(uploaded):
 
     return info
 
+
 # ==========================================
 # AI RESPONSE FUNCTION
 # ==========================================
 
-def ask_bihar_ai(user_text, uploaded_files=None):
+def ask_bihar_ai(
+    user_text,
+    uploaded_files=None,
+    history=None,
+    use_web_search=False
+):
 
-    # YAHAN AI RESPONSE KA POORA CODE AAYEGA
+    files = uploaded_files or []
+    history = history or []
 
-    pass
-    
-# ==========================================
-# PDF GENERATOR
-# ==========================================
+    remote_files = []
+    temp_paths = []
 
-def create_pdf(text):
+    try:
 
-    if not FONT_PATH.exists():
-        raise FileNotFoundError(
-            "Hindi font नहीं मिली। fonts folder चेक करें।"
-        )
+        contents = []
 
         # PREVIOUS CONVERSATION
 
@@ -432,7 +402,7 @@ def create_pdf(text):
 
         current_parts = [
             types.Part.from_text(
-                text=prompt
+                text=user_text
             )
         ]
 
@@ -441,7 +411,6 @@ def create_pdf(text):
         for uploaded in files:
 
             filename = uploaded.name
-
             data = uploaded.getvalue()
 
             if len(data) > MAX_FILE_SIZE:
@@ -452,7 +421,7 @@ def create_pdf(text):
 
             suffix = Path(filename).suffix.lower()
 
-            # TXT
+            # TXT FILE
 
             if suffix == ".txt":
 
@@ -560,11 +529,11 @@ def create_pdf(text):
 
         # GOOGLE SEARCH
 
-        tools = None
+        google_tools = None
 
         if use_web_search:
 
-            tools = [
+            google_tools = [
                 types.Tool(
                     google_search=types.GoogleSearch()
                 )
@@ -586,7 +555,7 @@ def create_pdf(text):
 
                 max_output_tokens=8192,
 
-                tools=tools
+                tools=google_tools
 
             )
 
@@ -698,13 +667,9 @@ for index, message in enumerate(
     st.session_state.messages
 ):
 
-    with st.chat_message(
-        message["role"]
-    ):
+    with st.chat_message(message["role"]):
 
-        st.markdown(
-            message["content"]
-        )
+        st.markdown(message["content"])
 
         if message["role"] == "assistant":
 
@@ -732,10 +697,10 @@ for index, message in enumerate(
 
                 )
 
-            except Exception:
+            except Exception as e:
 
                 st.caption(
-                    "PDF बनाने के लिए Hindi font जरूरी है।"
+                    f"PDF उपलब्ध नहीं है: {e}"
                 )
 
 
@@ -784,7 +749,6 @@ st.markdown("### 💬 Ask BIHAR AI")
 st.caption(
     "अपना सवाल लिखें या कोई फाइल अपलोड करें।"
 )
-
 
 with st.form(
     "bihar_ai_form",
