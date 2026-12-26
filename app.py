@@ -386,25 +386,26 @@ def analyze_table_file(uploaded):
 
     return info
 
-
 # ==========================================
 # AI RESPONSE FUNCTION
 # ==========================================
 
-def ask_bihar_ai(
-    prompt,
-    files,
-    history,
-    use_web_search=False
-):
+def ask_bihar_ai(user_text, uploaded_files=None):
 
-    contents = []
+    # YAHAN AI RESPONSE KA POORA CODE AAYEGA
 
-    temp_paths = []
+    pass
+    
+# ==========================================
+# PDF GENERATOR
+# ==========================================
 
-    remote_files = []
+def create_pdf(text):
 
-    try:
+    if not FONT_PATH.exists():
+        raise FileNotFoundError(
+            "Hindi font नहीं मिली। fonts folder चेक करें।"
+        )
 
         # PREVIOUS CONVERSATION
 
